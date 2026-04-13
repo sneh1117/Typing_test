@@ -3,572 +3,1134 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Type — typing speed test</title>
+<title>type — typing speed test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
-  :root {
-    --bg: #0f0f0f;
-    --surface: #1a1a1a;
-    --border: rgba(255,255,255,0.08);
-    --text: #e8e6e0;
-    --muted: #666;
-    --accent: #c8b8f0;
-    --correct: #7ec89a;
-    --wrong: #e87070;
-    --cursor: #c8b8f0;
-    --font-mono: 'Courier New', Courier, monospace;
-  }
+:root {
+  --bg: #0c0c0d;
+  --surface: #161618;
+  --surface2: #1e1e21;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e2ddd6;
+  --muted: #52504c;
+  --muted2: #7a776f;
+  --accent: #d4a96a;
+  --accent2: #a87c42;
+  --correct: #6abf8a;
+  --wrong: #c96060;
+  --cursor: #d4a96a;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+}
 
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem 1rem;
-  }
+html { scroll-behavior: smooth; }
 
-  header {
-    position: absolute;
-    top: 2rem;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    color: var(--muted);
-    text-transform: uppercase;
-  }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow-x: hidden;
+}
 
-  .container {
-    width: 100%;
-    max-width: 720px;
-  }
+/* noise texture overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
 
-  .stats-bar {
-    display: flex;
-    gap: 2rem;
-    margin-bottom: 2.5rem;
-    align-items: baseline;
-  }
+/* NAV */
+nav {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem 2.5rem;
+  border-bottom: 0.5px solid var(--border);
+}
 
-  .stat { display: flex; flex-direction: column; gap: 2px; }
-  .stat-val {
-    font-size: 28px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    color: var(--text);
-    transition: color 0.2s;
-  }
-  .stat-val.pulse { color: var(--accent); }
-  .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.logo {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+}
 
-  .timer-bar-wrap {
-    height: 2px;
-    background: var(--border);
-    border-radius: 1px;
-    margin-bottom: 2rem;
-    overflow: hidden;
-  }
-  .timer-bar {
-    height: 100%;
-    background: var(--accent);
-    border-radius: 1px;
-    width: 100%;
-    transition: width 1s linear, background 0.5s;
-  }
-  .timer-bar.warn { background: #e8a870; }
-  .timer-bar.danger { background: var(--wrong); }
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
 
-  .mode-tabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 2rem;
-  }
-  .mode-tab {
-    background: none;
-    border: 0.5px solid var(--border);
-    color: var(--muted);
-    border-radius: 6px;
-    padding: 4px 14px;
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .mode-tab:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
-  .mode-tab.active { border-color: var(--accent); color: var(--accent); }
+.nav-tab {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 0;
+  border-bottom: 1px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
+}
+.nav-tab:hover { color: var(--text); }
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 
-  .words-display {
-    font-family: var(--font-mono);
-    font-size: 22px;
-    line-height: 1.9;
-    color: var(--muted);
-    position: relative;
-    user-select: none;
-    cursor: text;
-    min-height: 140px;
-    overflow: hidden;
-  }
+.pb-badge {
+  display: none;
+  background: var(--surface2);
+  border: 0.5px solid var(--border2);
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 11px;
+  color: var(--muted2);
+  font-family: var(--mono);
+  gap: 6px;
+  align-items: center;
+}
+.pb-badge.visible { display: flex; }
+.pb-badge span { color: var(--accent); font-weight: 500; }
 
-  .word { display: inline-block; margin-right: 0.5ch; white-space: nowrap; }
+/* MAIN LAYOUT */
+main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem;
+  max-width: 800px;
+  margin: 0 auto;
+  width: 100%;
+}
 
-  .char { position: relative; }
-  .char.correct { color: var(--correct); }
-  .char.wrong { color: var(--wrong); text-decoration: underline; text-underline-offset: 3px; }
-  .char.current::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 10%;
-    height: 80%;
-    width: 2px;
-    background: var(--cursor);
-    animation: blink 0.8s step-end infinite;
-  }
+/* VIEWS */
+.view { display: none; width: 100%; animation: fadeUp 0.25s ease; }
+.view.active { display: flex; flex-direction: column; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
 
-  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+/* STATS BAR */
+.stats-row {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
 
-  #hidden-input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-    top: 0; left: 0;
-    width: 1px; height: 1px;
-  }
+.stat-box { display: flex; flex-direction: column; gap: 2px; min-width: 60px; }
+.stat-val {
+  font-family: var(--mono);
+  font-size: 32px;
+  font-weight: 300;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: color 0.15s;
+}
+.stat-val.highlight { color: var(--accent); }
+.stat-lbl { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
 
-  .hint {
-    margin-top: 1.5rem;
-    font-size: 13px;
-    color: var(--muted);
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-  }
-  kbd {
-    background: var(--surface);
-    border: 0.5px solid rgba(255,255,255,0.12);
-    border-radius: 4px;
-    padding: 2px 8px;
-    font-size: 11px;
-    font-family: var(--font-mono);
-    color: var(--muted);
-  }
+.stat-sep { width: 1px; height: 32px; background: var(--border2); }
 
-  .restart-btn {
-    background: none;
-    border: 0.5px solid rgba(255,255,255,0.15);
-    color: var(--muted);
-    border-radius: 6px;
-    padding: 6px 16px;
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.15s;
-    margin-left: auto;
-  }
-  .restart-btn:hover { border-color: rgba(255,255,255,0.3); color: var(--text); }
+/* CONTROLS ROW */
+.controls-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
 
-  .results-screen {
-    display: none;
-    flex-direction: column;
-    gap: 1.5rem;
-    animation: fadeIn 0.3s ease;
-  }
-  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.pill-btn {
+  background: none;
+  border: 0.5px solid var(--border2);
+  color: var(--muted2);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-family: var(--mono);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.pill-btn:hover { border-color: rgba(255,255,255,0.25); color: var(--text); }
+.pill-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(212,169,106,0.06); }
 
-  .results-screen.visible { display: flex; }
+.controls-spacer { flex: 1; }
 
-  .big-wpm {
-    font-size: 72px;
-    font-weight: 500;
-    color: var(--accent);
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-  }
-  .big-label { font-size: 13px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 4px; }
+.restart-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  transition: color 0.15s;
+}
+.restart-btn:hover { color: var(--text); }
+.restart-btn svg { width: 16px; height: 16px; }
 
-  .results-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: 10px;
-  }
-  .result-card {
-    background: var(--surface);
-    border-radius: 10px;
-    padding: 1rem;
-  }
-  .result-card .val { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
-  .result-card .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+/* TIMER BAR */
+.timer-track {
+  height: 1px;
+  background: var(--border);
+  margin-bottom: 1.5rem;
+  position: relative;
+  overflow: visible;
+}
+.timer-fill {
+  height: 1px;
+  background: var(--accent);
+  transition: width 1s linear, background 0.5s;
+  width: 100%;
+  position: relative;
+}
+.timer-fill::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  border-radius: 50%;
+  transition: background 0.5s;
+}
+.timer-fill.warn { background: #c4944a; }
+.timer-fill.warn::after { background: #c4944a; }
+.timer-fill.danger { background: var(--wrong); }
+.timer-fill.danger::after { background: var(--wrong); }
 
-  .try-again-btn {
-    background: var(--accent);
-    color: #1a1040;
-    border: none;
-    border-radius: 8px;
-    padding: 12px 28px;
-    font-size: 15px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: opacity 0.15s;
-    align-self: flex-start;
-  }
-  .try-again-btn:hover { opacity: 0.88; }
+/* WORDS AREA */
+.words-wrap {
+  position: relative;
+  cursor: text;
+  margin-bottom: 1.5rem;
+}
 
-  .wpm-chart {
-    height: 60px;
-    display: flex;
-    align-items: flex-end;
-    gap: 3px;
-  }
-  .wpm-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-  .wpm-bar {
-    width: 100%;
-    background: var(--accent);
-    border-radius: 2px 2px 0 0;
-    opacity: 0.7;
-    min-height: 2px;
-    transition: height 0.4s ease;
-  }
-  .wpm-bar-lbl { font-size: 10px; color: var(--muted); }
+.words-display {
+  font-family: var(--mono);
+  font-size: 20px;
+  line-height: 2;
+  color: var(--muted);
+  user-select: none;
+  height: 124px;
+  overflow: hidden;
+  position: relative;
+}
+
+.word { display: inline-block; margin-right: 0.6ch; position: relative; }
+.word.wrong-word::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--wrong);
+  opacity: 0.4;
+}
+
+.char { position: relative; transition: color 0.05s; }
+.char.correct { color: var(--correct); }
+.char.wrong { color: var(--wrong); }
+.char.extra { color: var(--wrong); opacity: 0.7; }
+
+.caret {
+  position: absolute;
+  width: 2px;
+  height: 1.2em;
+  background: var(--cursor);
+  border-radius: 1px;
+  top: 0.15em;
+  pointer-events: none;
+  transition: left 0.06s ease, top 0.1s ease;
+  animation: caretBlink 0.9s step-end infinite;
+  box-shadow: 0 0 6px rgba(212,169,106,0.5);
+}
+.caret.typing { animation: none; opacity: 1; }
+@keyframes caretBlink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+#hidden-input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  top: 0; left: 0;
+  width: 1px; height: 1px;
+}
+
+/* HINT ROW */
+.hint-row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+kbd {
+  background: var(--surface2);
+  border: 0.5px solid var(--border2);
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted2);
+}
+
+/* SUDDEN DEATH INDICATOR */
+.sd-label {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--wrong);
+  font-family: var(--mono);
+  letter-spacing: 0.05em;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.sd-label.visible { opacity: 1; }
+
+/* RESULTS SCREEN */
+#results-view {
+  gap: 2rem;
+}
+
+.results-hero {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+}
+.results-wpm {
+  font-family: var(--mono);
+  font-size: 80px;
+  font-weight: 300;
+  color: var(--accent);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.results-wpm-label { font-size: 13px; color: var(--muted2); margin-bottom: 10px; }
+
+.new-pb {
+  display: none;
+  background: rgba(212,169,106,0.1);
+  border: 0.5px solid rgba(212,169,106,0.3);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--accent);
+  font-family: var(--mono);
+  margin-bottom: 12px;
+  align-self: flex-start;
+}
+.new-pb.visible { display: block; animation: fadeUp 0.4s ease 0.2s both; }
+
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+.result-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border2);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.result-card .val {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.result-card .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 3px; }
+
+/* WPM CHART */
+.chart-wrap {
+  background: var(--surface);
+  border: 0.5px solid var(--border2);
+  border-radius: 10px;
+  padding: 16px;
+}
+.chart-title { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 12px; }
+.wpm-chart { height: 64px; display: flex; align-items: flex-end; gap: 4px; }
+.wpm-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.wpm-bar {
+  width: 100%;
+  background: var(--accent);
+  border-radius: 2px 2px 0 0;
+  opacity: 0.65;
+  min-height: 2px;
+}
+.wpm-t { font-size: 9px; color: var(--muted); font-family: var(--mono); }
+
+/* SLOW WORDS */
+.slow-words-wrap { }
+.slow-words-title { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+.slow-words-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.slow-word {
+  background: var(--surface);
+  border: 0.5px solid var(--border2);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.slow-word .time { font-size: 10px; color: var(--wrong); }
+
+/* RESULTS ACTIONS */
+.results-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.btn-primary {
+  background: var(--accent);
+  color: #1a1008;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 24px;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.btn-primary:hover { opacity: 0.88; }
+.btn-primary:active { transform: scale(0.97); }
+
+.btn-ghost {
+  background: none;
+  border: 0.5px solid var(--border2);
+  color: var(--muted2);
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-family: var(--sans);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-ghost:hover { border-color: rgba(255,255,255,0.25); color: var(--text); }
+
+/* HISTORY VIEW */
+#history-view { gap: 1.5rem; }
+
+.history-title { font-size: 18px; font-weight: 400; color: var(--text); }
+.history-empty { font-size: 14px; color: var(--muted); font-family: var(--mono); padding: 2rem 0; }
+
+.history-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.history-row {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  gap: 1rem;
+  transition: border-color 0.15s;
+}
+.history-row:hover { border-color: var(--border2); }
+.history-row .h-wpm { font-family: var(--mono); font-size: 20px; font-weight: 400; color: var(--text); min-width: 70px; font-variant-numeric: tabular-nums; }
+.history-row .h-acc { font-family: var(--mono); font-size: 14px; color: var(--muted2); min-width: 60px; }
+.history-row .h-mode { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+.history-row .h-date { margin-left: auto; font-size: 11px; color: var(--muted); }
+.history-row .h-pb { font-size: 10px; color: var(--accent); font-family: var(--mono); background: rgba(212,169,106,0.1); border-radius: 10px; padding: 2px 8px; }
+
+.history-graph { background: var(--surface); border: 0.5px solid var(--border2); border-radius: 10px; padding: 16px; }
+.history-graph-title { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px; }
+.line-chart { position: relative; height: 100px; }
+.line-chart svg { width: 100%; height: 100%; overflow: visible; }
+
+/* TOAST */
+.toast {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--surface2);
+  border: 0.5px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 13px;
+  color: var(--text);
+  opacity: 0;
+  transition: all 0.25s;
+  pointer-events: none;
+  z-index: 100;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* SHARE BTN SPECIAL */
+.share-icon { display: inline-block; margin-right: 4px; font-size: 12px; }
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  nav { padding: 1rem 1.25rem; }
+  main { padding: 1.5rem 1rem; }
+  .results-wpm { font-size: 56px; }
+  .words-display { font-size: 18px; }
+  .stat-val { font-size: 24px; }
+}
 </style>
 </head>
 <body>
-<header>type</header>
 
-<div class="container">
-  <div id="test-view">
-    <div class="stats-bar">
-      <div class="stat">
-        <span class="stat-val" id="wpm-live">—</span>
-        <span class="stat-label">wpm</span>
+<nav>
+  <div class="logo">type.</div>
+  <div class="nav-right">
+    <div class="pb-badge" id="pb-badge">pb <span id="pb-display">—</span></div>
+    <button class="nav-tab active" onclick="showView('test')" id="nav-test">test</button>
+    <button class="nav-tab" onclick="showView('history')" id="nav-history">history</button>
+  </div>
+</nav>
+
+<main>
+
+  <!-- TEST VIEW -->
+  <div class="view active" id="test-view">
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" id="wpm-live">—</div>
+        <div class="stat-lbl">wpm</div>
       </div>
-      <div class="stat">
-        <span class="stat-val" id="acc-live">—</span>
-        <span class="stat-label">accuracy</span>
+      <div class="stat-sep"></div>
+      <div class="stat-box">
+        <div class="stat-val" id="acc-live">—</div>
+        <div class="stat-lbl">acc</div>
       </div>
-      <div class="stat">
-        <span class="stat-val" id="time-live">60</span>
-        <span class="stat-label">seconds</span>
+      <div class="stat-sep"></div>
+      <div class="stat-box">
+        <div class="stat-val" id="time-live">—</div>
+        <div class="stat-lbl">sec</div>
       </div>
-      <button class="restart-btn" onclick="restart()">restart</button>
+      <div class="stat-sep"></div>
+      <div class="stat-box">
+        <div class="stat-val" id="streak-live">0</div>
+        <div class="stat-lbl">streak</div>
+      </div>
     </div>
 
-    <div class="timer-bar-wrap">
-      <div class="timer-bar" id="timer-bar"></div>
+    <div class="controls-row">
+      <button class="pill-btn active" onclick="setTime(30,this)">30s</button>
+      <button class="pill-btn" onclick="setTime(60,this)">60s</button>
+      <button class="pill-btn" onclick="setTime(120,this)">2min</button>
+      <div style="width:1px;height:16px;background:var(--border2);margin:0 4px"></div>
+      <button class="pill-btn active" onclick="setWordMode('sentences',this)" id="wm-sentences">sentences</button>
+      <button class="pill-btn" onclick="setWordMode('words',this)" id="wm-words">top words</button>
+      <button class="pill-btn" onclick="setWordMode('code',this)" id="wm-code">code</button>
+      <div style="width:1px;height:16px;background:var(--border2);margin:0 4px"></div>
+      <button class="pill-btn" onclick="toggleSuddenDeath(this)" id="sd-btn">sudden death</button>
+      <div class="controls-spacer"></div>
+      <button class="restart-btn" onclick="restart()" title="restart">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 8a6 6 0 1 0 1.5-3.9M2 4v4h4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
     </div>
 
-    <div class="mode-tabs">
-      <button class="mode-tab active" onclick="setMode(30,this)">30s</button>
-      <button class="mode-tab" onclick="setMode(60,this)">60s</button>
-      <button class="mode-tab" onclick="setMode(120,this)">2 min</button>
+    <div class="timer-track">
+      <div class="timer-fill" id="timer-fill"></div>
     </div>
 
-    <div class="words-display" id="words-display" onclick="focusInput()">
-      <input id="hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <div class="words-wrap" onclick="focusInput()">
+      <div class="words-display" id="words-display">
+        <input id="hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <div class="caret" id="caret"></div>
+      </div>
     </div>
 
-    <div class="hint">
-      <span><kbd>Tab</kbd> restart</span>
-      <span><kbd>Esc</kbd> restart</span>
+    <div class="hint-row">
+      <span><kbd>tab</kbd> restart</span>
+      <span><kbd>esc</kbd> restart</span>
+      <div class="sd-label" id="sd-label">sudden death on</div>
     </div>
   </div>
 
-  <div class="results-screen" id="results-view">
-    <div>
-      <div class="big-wpm" id="res-wpm">0</div>
-      <div class="big-label">words per minute</div>
+  <!-- RESULTS VIEW -->
+  <div class="view" id="results-view">
+    <div class="new-pb" id="new-pb-badge">new personal best!</div>
+    <div class="results-hero">
+      <div>
+        <div class="results-wpm" id="res-wpm">0</div>
+        <div class="results-wpm-label">words per minute</div>
+      </div>
     </div>
+
     <div class="results-grid">
-      <div class="result-card">
-        <div class="val" id="res-acc">0%</div>
-        <div class="lbl">accuracy</div>
-      </div>
-      <div class="result-card">
-        <div class="val" id="res-correct">0</div>
-        <div class="lbl">correct</div>
-      </div>
-      <div class="result-card">
-        <div class="val" id="res-wrong">0</div>
-        <div class="lbl">errors</div>
-      </div>
-      <div class="result-card">
-        <div class="val" id="res-time">0s</div>
-        <div class="lbl">time</div>
-      </div>
+      <div class="result-card"><div class="val" id="res-acc">—</div><div class="lbl">accuracy</div></div>
+      <div class="result-card"><div class="val" id="res-correct">—</div><div class="lbl">correct</div></div>
+      <div class="result-card"><div class="val" id="res-wrong">—</div><div class="lbl">errors</div></div>
+      <div class="result-card"><div class="val" id="res-raw">—</div><div class="lbl">raw wpm</div></div>
+      <div class="result-card"><div class="val" id="res-consistency">—</div><div class="lbl">consistency</div></div>
+      <div class="result-card"><div class="val" id="res-time">—</div><div class="lbl">time</div></div>
     </div>
-    <div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;letter-spacing:0.06em;text-transform:uppercase;">wpm over time</div>
+
+    <div class="chart-wrap">
+      <div class="chart-title">wpm over time</div>
       <div class="wpm-chart" id="wpm-chart"></div>
     </div>
-    <button class="try-again-btn" onclick="restart()">try again</button>
+
+    <div class="slow-words-wrap" id="slow-words-section" style="display:none">
+      <div class="slow-words-title">slowest words</div>
+      <div class="slow-words-list" id="slow-words-list"></div>
+    </div>
+
+    <div class="results-actions">
+      <button class="btn-primary" onclick="restart()">try again</button>
+      <button class="btn-ghost" onclick="shareResult()">share result</button>
+      <button class="btn-ghost" onclick="showView('history')">history</button>
+    </div>
   </div>
-</div>
+
+  <!-- HISTORY VIEW -->
+  <div class="view" id="history-view">
+    <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+      <div class="history-title">your history</div>
+      <button class="btn-ghost" style="font-size:12px;padding:6px 14px" onclick="clearHistory()">clear all</button>
+    </div>
+
+    <div class="history-graph" id="history-graph-wrap" style="display:none;width:100%">
+      <div class="history-graph-title">wpm trend</div>
+      <div class="line-chart" id="history-line-chart"></div>
+    </div>
+
+    <div class="history-list" id="history-list"></div>
+    <div class="history-empty" id="history-empty" style="display:none">no sessions yet — finish a test first.</div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
 
 <script>
-const PARAGRAPHS = [
-  "the quick brown fox jumps over the lazy dog near the river bank where children play every summer afternoon without a care in the world",
-  "programming is the art of telling another human what one wants the computer to do and making sure the machine follows through correctly",
-  "the universe is under no obligation to make sense to you and the stars do not align themselves for our convenience or comfort",
-  "a reader lives a thousand lives before he dies the man who never reads lives only one and misses the vastness of human experience",
-  "success is not final failure is not fatal it is the courage to continue that counts in every situation we face throughout our lives",
-  "the only way to do great work is to love what you do and keep pushing forward even when the road ahead seems impossibly long",
-  "in the middle of every difficulty lies opportunity and those who seek it with patience and persistence will eventually find their reward",
+const SENTENCES = [
+  "the quick brown fox jumps over the lazy dog near the river bank where children play every summer afternoon",
+  "programming is the art of telling another human what one wants the computer to do and making sure it follows through",
+  "the universe is under no obligation to make sense to you and the stars do not align themselves for our convenience",
+  "a reader lives a thousand lives before he dies the man who never reads lives only one and misses vastness",
+  "success is not final failure is not fatal it is the courage to continue that counts in every situation we face",
+  "the only way to do great work is to love what you do and keep pushing even when the road seems long",
+  "in the middle of every difficulty lies opportunity those who seek it with patience and persistence will eventually find their reward",
   "technology is best when it brings people together and helps them communicate ideas that might otherwise have remained unspoken forever",
-  "the brain is wider than the sky for put them side by side the one the other will contain with ease and you beside",
-  "simplicity is the ultimate sophistication and the designer who knows how to strip away the unnecessary reveals the essence of beauty",
+  "simplicity is the ultimate sophistication and the designer who strips away the unnecessary reveals the essence of true beauty",
   "the measure of intelligence is the ability to change and adapt when circumstances demand a different approach to familiar problems",
   "not all those who wander are lost and sometimes the longest path leads to the most extraordinary destinations we never expected",
-  "we do not remember days we remember moments and it is those brief flashes of clarity that define the shape of our lives",
-  "the only limit to our realization of tomorrow will be our doubts of today so we must act boldly and without hesitation",
-  "every artist dips his brush in his own soul and paints his own nature into his pictures revealing something true about himself",
-  "imagination is more important than knowledge for knowledge is limited whereas imagination encircles the entire world and fuels discovery",
-  "the secret of getting ahead is getting started and the secret of getting started is breaking your complex task into manageable pieces",
-  "it always seems impossible until it is done and then looking back we wonder why we ever doubted our ability to achieve it",
-  "be yourself everyone else is already taken and the world needs the unique perspective that only you can bring to the conversation",
-  "the best time to plant a tree was twenty years ago and the second best time is right now so do not wait any longer"
+  "we do not remember days we remember moments and those brief flashes of clarity define the shape of our entire lives",
+  "imagination is more important than knowledge for knowledge is limited whereas imagination encircles the entire world and fuels every discovery",
+  "the secret of getting ahead is getting started and the secret of getting started is breaking your complex task into pieces",
+  "it always seems impossible until it is done and then looking back we wonder why we ever doubted our ability",
+  "every artist dips his brush in his own soul and paints his own nature into his pictures revealing something true",
+  "be yourself everyone else is already taken and the world needs the unique perspective that only you can bring forward",
+  "the best time to plant a tree was twenty years ago and the second best time is right now today",
+  "what you get by achieving your goals is not as important as what you become by achieving those very goals",
+  "the only person you are destined to become is the person you decide to be starting from this very moment"
 ];
 
-let mode = 30;
-let timeLeft = 30;
-let totalTime = 30;
-let timer = null;
-let started = false;
-let wordIndex = 0;
-let charIndex = 0;
-let words = [];
-let wordEls = [];
-let correctChars = 0;
-let wrongChars = 0;
-let totalTyped = 0;
-let wpmHistory = [];
-let historyInterval = null;
-let lastSnapshot = 0;
+const TOP_WORDS = "the be to of and a in that have it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us".split(' ');
 
-const display = document.getElementById('words-display');
-const input = document.getElementById('hidden-input');
-const timerBar = document.getElementById('timer-bar');
+const CODE_SNIPPETS = [
+  "const result = array filter item return item value greater than zero map item return item name join comma",
+  "function debounce func wait let timeout return function args clearTimeout timeout timeout setTimeout func apply this args wait",
+  "const fetchData async url try const response await fetch url const data await response json return data catch error console log error",
+  "class EventEmitter constructor this listeners new Map on event cb if not this listeners has event this listeners set event array this listeners get event push cb",
+  "const memoize fn const cache new Map return function args const key JSON stringify args if cache has key return cache get key const result fn apply this args cache set key result return result",
+  "export default function useLocalStorage key initial const stored window localStorage getItem key const value stored JSON parse stored initial const setValue val window localStorage setItem key JSON stringify val return value setValue"
+];
 
-function getParas() {
-  let arr = [...PARAGRAPHS].sort(() => Math.random() - 0.5);
-  return (arr[0] + ' ' + arr[1] + ' ' + arr[2]).trim().split(' ').slice(0, 120);
+let mode = { time: 30, words: 'sentences', sudden: false };
+let state = {
+  words: [], wordEls: [], wordIndex: 0, charIndex: 0,
+  correctChars: 0, wrongChars: 0, totalTyped: 0,
+  started: false, finished: false,
+  timeLeft: 30, totalTime: 30,
+  timer: null, wpmHistory: [],
+  wordTimes: [], wordStart: null,
+  caretTyping: false, caretTimer: null
+};
+
+const $ = id => document.getElementById(id);
+const input = $('hidden-input');
+const display = $('words-display');
+const caret = $('caret');
+
+// ── STORAGE ──────────────────────────────────────────────
+function saveSession(sess) {
+  const history = getHistory();
+  history.unshift(sess);
+  if (history.length > 50) history.pop();
+  localStorage.setItem('type_history', JSON.stringify(history));
 }
 
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('type_history') || '[]'); } catch { return []; }
+}
+
+function getPB() {
+  const h = getHistory();
+  if (!h.length) return null;
+  return Math.max(...h.map(s => s.wpm));
+}
+
+function getStreak() {
+  try { return parseInt(localStorage.getItem('type_streak') || '0'); } catch { return 0; }
+}
+
+function setStreak(n) { localStorage.setItem('type_streak', String(n)); }
+
+// ── WORD POOL ─────────────────────────────────────────────
+function getWordPool() {
+  if (mode.words === 'words') {
+    const shuffled = [...TOP_WORDS].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, 80);
+  }
+  if (mode.words === 'code') {
+    const shuffled = [...CODE_SNIPPETS].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, 3).join(' ').split(' ').slice(0, 80);
+  }
+  const shuffled = [...SENTENCES].sort(() => Math.random() - 0.5);
+  return (shuffled[0] + ' ' + shuffled[1] + ' ' + shuffled[2]).trim().split(' ').slice(0, 100);
+}
+
+// ── BUILD DISPLAY ─────────────────────────────────────────
 function buildDisplay() {
-  words = getParas();
-  display.innerHTML = '';
-  display.appendChild(input);
-  wordEls = [];
-  words.forEach((w, wi) => {
-    const wordEl = document.createElement('span');
-    wordEl.className = 'word';
-    w.split('').forEach((ch, ci) => {
-      const span = document.createElement('span');
-      span.className = 'char' + (wi === 0 && ci === 0 ? ' current' : '');
-      span.textContent = ch;
-      wordEl.appendChild(span);
+  state.words = getWordPool();
+  const nodes = display.querySelectorAll('.word');
+  nodes.forEach(n => n.remove());
+
+  state.wordEls = [];
+  state.words.forEach((w, wi) => {
+    const el = document.createElement('span');
+    el.className = 'word';
+    el.dataset.wi = wi;
+    w.split('').forEach(ch => {
+      const s = document.createElement('span');
+      s.className = 'char';
+      s.textContent = ch;
+      el.appendChild(s);
     });
-    wordEls.push(wordEl);
-    display.appendChild(wordEl);
+    state.wordEls.push(el);
+    display.appendChild(el);
   });
+  updateCaret();
 }
 
-function focusInput() { input.focus(); }
+// ── CARET ─────────────────────────────────────────────────
+function updateCaret() {
+  const wi = state.wordIndex;
+  const ci = state.charIndex;
+  const wordEl = state.wordEls[wi];
+  if (!wordEl) return;
+  const chars = wordEl.querySelectorAll('.char');
+  const targetChar = chars[ci] || chars[chars.length - 1];
+  if (!targetChar) return;
 
-function setMode(seconds, btn) {
-  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  const displayRect = display.getBoundingClientRect();
+  const charRect = targetChar.getBoundingClientRect();
+
+  let left = charRect.left - displayRect.left;
+  if (ci >= chars.length) left += charRect.width;
+
+  const top = charRect.top - displayRect.top;
+  caret.style.left = left + 'px';
+  caret.style.top = top + 'px';
+
+  clearTimeout(state.caretTimer);
+  caret.classList.add('typing');
+  state.caretTimer = setTimeout(() => caret.classList.remove('typing'), 500);
+
+  // Scroll if needed
+  const lineHeight = charRect.height * 2;
+  if (top > lineHeight * 1.2) {
+    const firstWordRect = state.wordEls[0].getBoundingClientRect();
+    const offset = top - lineHeight;
+    display.scrollTop = offset;
+  }
+}
+
+// ── CONTROLS ──────────────────────────────────────────────
+function setTime(secs, btn) {
+  document.querySelectorAll('.controls-row .pill-btn').forEach(b => {
+    if (['30s','60s','2min'].includes(b.textContent)) b.classList.remove('active');
+  });
   btn.classList.add('active');
-  mode = seconds;
+  mode.time = secs;
   restart();
 }
 
-function getChar(wi, ci) {
-  return wordEls[wi]?.children[ci];
+function setWordMode(m, btn) {
+  ['wm-sentences','wm-words','wm-code'].forEach(id => $(id).classList.remove('active'));
+  btn.classList.add('active');
+  mode.words = m;
+  restart();
 }
 
-function updateCursor(wi, ci) {
-  document.querySelectorAll('.char.current').forEach(el => el.classList.remove('current'));
-  const el = getChar(wi, ci) || (wordEls[wi] && wordEls[wi].children[wordEls[wi].children.length - 1]);
-  if (el) {
-    el.classList.add('current');
-    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
+function toggleSuddenDeath(btn) {
+  mode.sudden = !mode.sudden;
+  btn.classList.toggle('active', mode.sudden);
+  $('sd-label').classList.toggle('visible', mode.sudden);
 }
 
-function calcWpm() {
-  const elapsed = (totalTime - timeLeft) || 1;
-  return Math.round((correctChars / 5) / (elapsed / 60));
-}
-
-function calcAcc() {
-  if (totalTyped === 0) return 100;
-  return Math.round((correctChars / totalTyped) * 100);
-}
-
-function updateStats() {
-  const wpm = started ? calcWpm() : 0;
-  const acc = started ? calcAcc() : 0;
-  document.getElementById('wpm-live').textContent = started ? wpm : '—';
-  document.getElementById('acc-live').textContent = started ? acc + '%' : '—';
-}
-
+// ── TIMER ─────────────────────────────────────────────────
 function startTimer() {
-  if (timer) return;
-  timeLeft = totalTime;
-  timer = setInterval(() => {
-    timeLeft--;
-    document.getElementById('time-live').textContent = timeLeft;
-    timerBar.style.width = (timeLeft / totalTime * 100) + '%';
-    if (timeLeft <= totalTime * 0.25) timerBar.className = 'timer-bar danger';
-    else if (timeLeft <= totalTime * 0.5) timerBar.className = 'timer-bar warn';
+  if (state.timer) return;
+  state.timer = setInterval(() => {
+    state.timeLeft--;
+    $('time-live').textContent = state.timeLeft;
+    const pct = state.timeLeft / state.totalTime;
+    $('timer-fill').style.width = (pct * 100) + '%';
+    if (pct <= 0.25) $('timer-fill').className = 'timer-fill danger';
+    else if (pct <= 0.5) $('timer-fill').className = 'timer-fill warn';
     updateStats();
-
-    const elapsed = totalTime - timeLeft;
+    const elapsed = state.totalTime - state.timeLeft;
     if (elapsed > 0 && elapsed % 5 === 0) {
-      wpmHistory.push({ t: elapsed, wpm: calcWpm() });
+      state.wpmHistory.push({ t: elapsed, wpm: calcWpm() });
     }
-
-    if (timeLeft <= 0) endTest();
+    if (state.timeLeft <= 0) endTest();
   }, 1000);
 }
 
-function endTest() {
-  clearInterval(timer);
-  timer = null;
-  input.blur();
-
-  const finalWpm = calcWpm();
-  const finalAcc = calcAcc();
-
-  document.getElementById('test-view').style.display = 'none';
-  const rv = document.getElementById('results-view');
-  rv.classList.add('visible');
-  rv.style.display = 'flex';
-
-  document.getElementById('res-wpm').textContent = finalWpm;
-  document.getElementById('res-acc').textContent = finalAcc + '%';
-  document.getElementById('res-correct').textContent = correctChars;
-  document.getElementById('res-wrong').textContent = wrongChars;
-  document.getElementById('res-time').textContent = totalTime + 's';
-
-  renderChart();
+// ── STATS ─────────────────────────────────────────────────
+function calcWpm() {
+  const elapsed = (state.totalTime - state.timeLeft) || 1;
+  return Math.round((state.correctChars / 5) / (elapsed / 60));
 }
 
-function renderChart() {
-  const chart = document.getElementById('wpm-chart');
-  chart.innerHTML = '';
-  if (wpmHistory.length === 0) return;
-  const maxWpm = Math.max(...wpmHistory.map(p => p.wpm), 1);
-  wpmHistory.forEach(p => {
-    const wrap = document.createElement('div');
-    wrap.className = 'wpm-bar-wrap';
-    const bar = document.createElement('div');
-    bar.className = 'wpm-bar';
-    bar.style.height = Math.round((p.wpm / maxWpm) * 56) + 'px';
-    bar.title = p.wpm + ' wpm at ' + p.t + 's';
-    const lbl = document.createElement('div');
-    lbl.className = 'wpm-bar-lbl';
-    lbl.textContent = p.t + 's';
-    wrap.appendChild(bar);
-    wrap.appendChild(lbl);
-    chart.appendChild(wrap);
-  });
+function calcRaw() {
+  const elapsed = (state.totalTime - state.timeLeft) || 1;
+  return Math.round((state.totalTyped / 5) / (elapsed / 60));
 }
 
-function restart() {
-  clearInterval(timer);
-  timer = null;
-  started = false;
-  wordIndex = 0;
-  charIndex = 0;
-  correctChars = 0;
-  wrongChars = 0;
-  totalTyped = 0;
-  wpmHistory = [];
-  totalTime = mode;
-  timeLeft = mode;
-  input.value = '';
-
-  document.getElementById('wpm-live').textContent = '—';
-  document.getElementById('acc-live').textContent = '—';
-  document.getElementById('time-live').textContent = mode;
-  timerBar.style.width = '100%';
-  timerBar.className = 'timer-bar';
-
-  document.getElementById('test-view').style.display = 'block';
-  const rv = document.getElementById('results-view');
-  rv.classList.remove('visible');
-  rv.style.display = 'none';
-
-  buildDisplay();
-  updateCursor(0, 0);
-  focusInput();
+function calcAcc() {
+  if (!state.totalTyped) return 100;
+  return Math.round((state.correctChars / state.totalTyped) * 100);
 }
 
-input.addEventListener('keydown', function(e) {
-  if (e.key === 'Tab' || e.key === 'Escape') {
-    e.preventDefault();
-    restart();
-    return;
-  }
+function calcConsistency() {
+  const wmps = state.wpmHistory.map(p => p.wpm);
+  if (wmps.length < 2) return 100;
+  const avg = wmps.reduce((a,b) => a+b,0) / wmps.length;
+  const variance = wmps.reduce((a,b) => a + Math.pow(b-avg,2), 0) / wmps.length;
+  const sd = Math.sqrt(variance);
+  return Math.max(0, Math.round(100 - (sd / avg * 100)));
+}
+
+function updateStats() {
+  if (!state.started) return;
+  const wpm = calcWpm();
+  const acc = calcAcc();
+  $('wpm-live').textContent = wpm;
+  $('acc-live').textContent = acc + '%';
+}
+
+// ── INPUT HANDLING ────────────────────────────────────────
+input.addEventListener('keydown', e => {
+  if (e.key === 'Tab' || e.key === 'Escape') { e.preventDefault(); restart(); return; }
 });
 
-input.addEventListener('input', function(e) {
-  if (timeLeft <= 0) return;
-
-  if (!started) {
-    started = true;
+input.addEventListener('input', e => {
+  if (state.finished) return;
+  if (!state.started) {
+    state.started = true;
+    state.wordStart = Date.now();
     startTimer();
+    $('time-live').textContent = state.timeLeft;
   }
 
   const typed = input.value;
-  const word = words[wordIndex];
+  const word = state.words[state.wordIndex];
 
   if (typed.endsWith(' ')) {
+    const elapsed = Date.now() - state.wordStart;
+    state.wordTimes.push({ word, ms: elapsed });
+    state.wordStart = Date.now();
     input.value = '';
-    wordIndex++;
-    charIndex = 0;
-    if (wordIndex >= words.length) { endTest(); return; }
-    updateCursor(wordIndex, 0);
+    state.charIndex = 0;
+
+    const wordEl = state.wordEls[state.wordIndex];
+    const hasErrors = wordEl.querySelector('.char.wrong');
+    if (hasErrors) wordEl.classList.add('wrong-word');
+
+    state.wordIndex++;
+    if (state.wordIndex >= state.words.length) { endTest(); return; }
+    updateCaret();
     updateStats();
     return;
   }
 
   if (e.inputType === 'deleteContentBackward') {
-    if (charIndex > 0) {
-      charIndex--;
-      const ch = getChar(wordIndex, charIndex);
-      if (ch) { ch.classList.remove('correct', 'wrong'); }
+    if (state.charIndex > 0) {
+      state.charIndex--;
+      const ch = state.wordEls[state.wordIndex]?.querySelectorAll('.char')[state.charIndex];
+      if (ch) ch.classList.remove('correct','wrong');
     }
-    updateCursor(wordIndex, charIndex);
+    updateCaret();
     return;
   }
 
-  const typedChar = typed[charIndex];
+  const typedChar = typed[state.charIndex];
   if (typedChar === undefined) return;
+  const correctChar = word[state.charIndex];
+  const charEl = state.wordEls[state.wordIndex]?.querySelectorAll('.char')[state.charIndex];
 
-  const correctChar = word[charIndex];
-  const charEl = getChar(wordIndex, charIndex);
-
-  totalTyped++;
+  state.totalTyped++;
   if (typedChar === correctChar) {
-    correctChars++;
+    state.correctChars++;
     if (charEl) charEl.classList.add('correct');
   } else {
-    wrongChars++;
+    state.wrongChars++;
     if (charEl) charEl.classList.add('wrong');
+    if (mode.sudden) { endTest(true); return; }
   }
 
-  charIndex++;
-  updateCursor(wordIndex, charIndex);
+  state.charIndex++;
+  updateCaret();
   updateStats();
 });
 
+// ── END TEST ──────────────────────────────────────────────
+function endTest(suddenDeath = false) {
+  if (state.finished) return;
+  state.finished = true;
+  clearInterval(state.timer);
+  state.timer = null;
+  input.blur();
+
+  const wpm = calcWpm();
+  const acc = calcAcc();
+  const raw = calcRaw();
+  const consistency = calcConsistency();
+  const pb = getPB();
+  const isNewPb = !pb || wpm > pb;
+
+  const sess = {
+    wpm, acc, raw, consistency,
+    mode: mode.words,
+    time: mode.time,
+    sudden: mode.sudden,
+    date: Date.now(),
+    isPb: isNewPb
+  };
+  saveSession(sess);
+
+  if (isNewPb) {
+    const streak = getStreak() + 1;
+    setStreak(streak);
+    $('streak-live').textContent = streak;
+    updatePbBadge();
+  }
+
+  // Fill results
+  $('res-wpm').textContent = wpm;
+  $('res-acc').textContent = acc + '%';
+  $('res-correct').textContent = state.correctChars;
+  $('res-wrong').textContent = state.wrongChars;
+  $('res-raw').textContent = raw;
+  $('res-consistency').textContent = consistency + '%';
+  $('res-time').textContent = suddenDeath ? 'rip' : mode.time + 's';
+
+  $('new-pb-badge').classList.toggle('visible', isNewPb);
+
+  renderWpmChart();
+  renderSlowWords();
+  showView('results');
+}
+
+function renderWpmChart() {
+  const chart = $('wpm-chart');
+  chart.innerHTML = '';
+  if (!state.wpmHistory.length) return;
+  const max = Math.max(...state.wpmHistory.map(p => p.wpm), 1);
+  state.wpmHistory.forEach(p => {
+    const col = document.createElement('div');
+    col.className = 'wpm-col';
+    const bar = document.createElement('div');
+    bar.className = 'wpm-bar';
+    bar.style.height = Math.round((p.wpm / max) * 56) + 'px';
+    bar.title = p.wpm + ' wpm';
+    const lbl = document.createElement('div');
+    lbl.className = 'wpm-t';
+    lbl.textContent = p.t + 's';
+    col.appendChild(bar);
+    col.appendChild(lbl);
+    chart.appendChild(col);
+  });
+}
+
+function renderSlowWords() {
+  const times = [...state.wordTimes].sort((a,b) => b.ms - a.ms).slice(0, 6);
+  if (!times.length) { $('slow-words-section').style.display = 'none'; return; }
+  $('slow-words-section').style.display = 'block';
+  const list = $('slow-words-list');
+  list.innerHTML = '';
+  times.forEach(({ word, ms }) => {
+    const el = document.createElement('div');
+    el.className = 'slow-word';
+    el.innerHTML = `${word} <span class="time">${(ms/1000).toFixed(1)}s</span>`;
+    list.appendChild(el);
+  });
+}
+
+// ── SHARE ─────────────────────────────────────────────────
+function shareResult() {
+  const wpm = $('res-wpm').textContent;
+  const acc = $('res-acc').textContent;
+  const text = `just hit ${wpm} wpm with ${acc} accuracy on type. can you beat it? ${location.href}`;
+  if (navigator.share) {
+    navigator.share({ text }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(text).then(() => showToast('copied to clipboard'));
+  }
+}
+
+// ── HISTORY VIEW ──────────────────────────────────────────
+function renderHistory() {
+  const history = getHistory();
+  const list = $('history-list');
+  const empty = $('history-empty');
+  const graphWrap = $('history-graph-wrap');
+  list.innerHTML = '';
+
+  if (!history.length) {
+    empty.style.display = 'block';
+    graphWrap.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  graphWrap.style.display = 'block';
+
+  history.forEach(sess => {
+    const row = document.createElement('div');
+    row.className = 'history-row';
+    const d = new Date(sess.date);
+    const dateStr = d.toLocaleDateString('en', { month: 'short', day: 'numeric' }) + ' ' +
+      d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
+    row.innerHTML = `
+      <div class="h-wpm">${sess.wpm}</div>
+      <div class="h-acc">${sess.acc}%</div>
+      <div class="h-mode">${sess.mode} · ${sess.time}s${sess.sudden ? ' · sd' : ''}</div>
+      ${sess.isPb ? '<div class="h-pb">pb</div>' : ''}
+      <div class="h-date">${dateStr}</div>
+    `;
+    list.appendChild(row);
+  });
+
+  renderHistoryGraph(history.slice(0, 20).reverse());
+}
+
+function renderHistoryGraph(sessions) {
+  const container = $('history-line-chart');
+  if (sessions.length < 2) { container.innerHTML = ''; return; }
+
+  const wpms = sessions.map(s => s.wpm);
+  const min = Math.min(...wpms);
+  const max = Math.max(...wpms);
+  const range = max - min || 1;
+  const W = 100, H = 100;
+  const pts = wpms.map((w, i) => {
+    const x = (i / (wpms.length - 1)) * W;
+    const y = H - ((w - min) / range * 80) - 10;
+    return `${x},${y}`;
+  });
+
+  container.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">
+    <polyline points="${pts.join(' ')}" fill="none" stroke="#d4a96a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <polyline points="0,${H} ${pts.join(' ')} ${W},${H}" fill="rgba(212,169,106,0.08)" stroke="none"/>
+    ${wpms.map((w,i) => {
+      const [x,y] = pts[i].split(',');
+      return `<circle cx="${x}" cy="${y}" r="2" fill="#d4a96a" vector-effect="non-scaling-stroke"/>`;
+    }).join('')}
+  </svg>`;
+}
+
+function clearHistory() {
+  localStorage.removeItem('type_history');
+  setStreak(0);
+  $('streak-live').textContent = 0;
+  updatePbBadge();
+  renderHistory();
+  showToast('history cleared');
+}
+
+// ── PB BADGE ──────────────────────────────────────────────
+function updatePbBadge() {
+  const pb = getPB();
+  if (pb) {
+    $('pb-badge').classList.add('visible');
+    $('pb-display').textContent = pb + ' wpm';
+  } else {
+    $('pb-badge').classList.remove('visible');
+  }
+}
+
+// ── RESTART ───────────────────────────────────────────────
+function restart() {
+  clearInterval(state.timer);
+  state = {
+    words: [], wordEls: [], wordIndex: 0, charIndex: 0,
+    correctChars: 0, wrongChars: 0, totalTyped: 0,
+    started: false, finished: false,
+    timeLeft: mode.time, totalTime: mode.time,
+    timer: null, wpmHistory: [],
+    wordTimes: [], wordStart: null,
+    caretTyping: false, caretTimer: null
+  };
+
+  input.value = '';
+  $('wpm-live').textContent = '—';
+  $('acc-live').textContent = '—';
+  $('time-live').textContent = mode.time;
+  $('streak-live').textContent = getStreak();
+  $('timer-fill').style.width = '100%';
+  $('timer-fill').className = 'timer-fill';
+  display.scrollTop = 0;
+
+  buildDisplay();
+  showView('test');
+  focusInput();
+}
+
+// ── NAVIGATION ────────────────────────────────────────────
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  $(`${name}-view`).classList.add('active');
+  if ($(`nav-${name}`)) $(`nav-${name}`).classList.add('active');
+  if (name === 'history') renderHistory();
+  if (name === 'test') focusInput();
+}
+
+function focusInput() { input.focus(); }
+
+// ── TOAST ─────────────────────────────────────────────────
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── INIT ──────────────────────────────────────────────────
+updatePbBadge();
+$('streak-live').textContent = getStreak();
 buildDisplay();
 focusInput();
-updateCursor(0, 0);
 </script>
 </body>
 </html>
