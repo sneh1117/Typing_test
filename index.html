@@ -310,7 +310,9 @@ kbd{background:var(--surface2);border:0.5px solid var(--border2);border-radius:4
 <script>
 const SUPABASE_URL = 'https://wiinshrpfotdbdodtrdr.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpaW5zaHJwZm90ZGJkb2R0cmRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwNjgyMTIsImV4cCI6MjA5MTY0NDIxMn0.xKrK1op4BlUAdK9uRB0jqqtO9zlKyKE4vmHk3UimXg8';
-const SITE_URL = 'https://sneh1117.github.io/Typing_test/';
+
+// ✅ FIX #1: Get the current domain dynamically instead of hardcoding localhost
+const SITE_URL = window.location.origin + window.location.pathname.replace('index.html', '');
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
