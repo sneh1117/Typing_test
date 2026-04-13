@@ -4,500 +4,190 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>type — typing speed test</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-
 :root {
-  --bg: #0c0c0d;
-  --surface: #161618;
-  --surface2: #1e1e21;
-  --border: rgba(255,255,255,0.06);
-  --border2: rgba(255,255,255,0.12);
-  --text: #e2ddd6;
-  --muted: #52504c;
-  --muted2: #7a776f;
-  --accent: #d4a96a;
-  --accent2: #a87c42;
-  --correct: #6abf8a;
-  --wrong: #c96060;
-  --cursor: #d4a96a;
-  --mono: 'DM Mono', monospace;
-  --sans: 'DM Sans', sans-serif;
+  --bg:#0c0c0d;--surface:#161618;--surface2:#1e1e21;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.12);
+  --text:#e2ddd6;--muted:#52504c;--muted2:#7a776f;
+  --accent:#d4a96a;--correct:#6abf8a;--wrong:#c96060;
+  --mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;
 }
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:0.4}
 
-html { scroll-behavior: smooth; }
+nav{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:1.25rem 2.5rem;border-bottom:0.5px solid var(--border);gap:1rem;flex-wrap:wrap}
+.logo{font-family:var(--mono);font-size:15px;font-weight:500;color:var(--accent);letter-spacing:0.05em}
+.nav-center{display:flex;align-items:center;gap:6px}
+.nav-right{display:flex;align-items:center;gap:12px}
+.nav-tab{background:none;border:none;color:var(--muted);font-family:var(--sans);font-size:13px;cursor:pointer;padding:4px 0;border-bottom:1px solid transparent;transition:color 0.2s,border-color 0.2s}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
 
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--sans);
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  overflow-x: hidden;
-}
+.pb-badge{display:none;background:var(--surface2);border:0.5px solid var(--border2);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--muted2);font-family:var(--mono);gap:6px;align-items:center}
+.pb-badge.visible{display:flex}
+.pb-badge span{color:var(--accent);font-weight:500}
 
-/* noise texture overlay */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.4;
-}
+.auth-btn{background:none;border:0.5px solid var(--border2);color:var(--muted2);border-radius:20px;padding:5px 14px;font-size:12px;font-family:var(--mono);cursor:pointer;transition:all 0.15s;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.auth-btn:hover{border-color:rgba(255,255,255,0.25);color:var(--text)}
+.auth-btn.signed-in{border-color:rgba(106,191,138,0.3);color:var(--correct)}
 
-/* NAV */
-nav {
-  position: relative;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.5rem 2.5rem;
-  border-bottom: 0.5px solid var(--border);
-}
+.avatar{width:22px;height:22px;border-radius:50%;object-fit:cover}
 
-.logo {
-  font-family: var(--mono);
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--accent);
-  letter-spacing: 0.05em;
-}
+main{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1.5rem;max-width:800px;margin:0 auto;width:100%}
 
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-}
+.view{display:none;width:100%;animation:fadeUp 0.25s ease}
+.view.active{display:flex;flex-direction:column}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 
-.nav-tab {
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-family: var(--sans);
-  font-size: 13px;
-  cursor: pointer;
-  padding: 4px 0;
-  border-bottom: 1px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
-}
-.nav-tab:hover { color: var(--text); }
-.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.stats-row{display:flex;align-items:center;gap:2rem;margin-bottom:2rem}
+.stat-box{display:flex;flex-direction:column;gap:2px;min-width:60px}
+.stat-val{font-family:var(--mono);font-size:32px;font-weight:300;color:var(--text);font-variant-numeric:tabular-nums;line-height:1;transition:color 0.15s}
+.stat-val.highlight{color:var(--accent)}
+.stat-lbl{font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase}
+.stat-sep{width:1px;height:32px;background:var(--border2)}
 
-.pb-badge {
-  display: none;
-  background: var(--surface2);
-  border: 0.5px solid var(--border2);
-  border-radius: 20px;
-  padding: 3px 10px;
-  font-size: 11px;
-  color: var(--muted2);
-  font-family: var(--mono);
-  gap: 6px;
-  align-items: center;
-}
-.pb-badge.visible { display: flex; }
-.pb-badge span { color: var(--accent); font-weight: 500; }
+.controls-row{display:flex;align-items:center;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap}
+.pill-btn{background:none;border:0.5px solid var(--border2);color:var(--muted2);border-radius:20px;padding:5px 14px;font-size:12px;font-family:var(--mono);cursor:pointer;transition:all 0.15s;white-space:nowrap}
+.pill-btn:hover{border-color:rgba(255,255,255,0.25);color:var(--text)}
+.pill-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(212,169,106,0.06)}
+.controls-spacer{flex:1}
+.restart-btn{background:none;border:none;color:var(--muted);cursor:pointer;padding:4px;display:flex;align-items:center;transition:color 0.15s}
+.restart-btn:hover{color:var(--text)}
+.restart-btn svg{width:16px;height:16px}
 
-/* MAIN LAYOUT */
-main {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem 1.5rem;
-  max-width: 800px;
-  margin: 0 auto;
-  width: 100%;
-}
+.timer-track{height:1px;background:var(--border);margin-bottom:1.5rem;position:relative;overflow:visible}
+.timer-fill{height:1px;background:var(--accent);transition:width 1s linear,background 0.5s;width:100%;position:relative}
+.timer-fill::after{content:'';position:absolute;right:-1px;top:-3px;width:7px;height:7px;background:var(--accent);border-radius:50%;transition:background 0.5s}
+.timer-fill.warn{background:#c4944a}.timer-fill.warn::after{background:#c4944a}
+.timer-fill.danger{background:var(--wrong)}.timer-fill.danger::after{background:var(--wrong)}
 
-/* VIEWS */
-.view { display: none; width: 100%; animation: fadeUp 0.25s ease; }
-.view.active { display: flex; flex-direction: column; }
-@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.words-wrap{position:relative;cursor:text;margin-bottom:1.5rem}
+.words-display{font-family:var(--mono);font-size:20px;line-height:2;color:var(--muted);user-select:none;height:124px;overflow:hidden;position:relative}
+.word{display:inline-block;margin-right:0.6ch;position:relative}
+.word.wrong-word::after{content:'';position:absolute;bottom:6px;left:0;right:0;height:1px;background:var(--wrong);opacity:0.4}
+.char{position:relative;transition:color 0.05s}
+.char.correct{color:var(--correct)}
+.char.wrong{color:var(--wrong)}
+.caret{position:absolute;width:2px;height:1.2em;background:var(--accent);border-radius:1px;top:0.15em;pointer-events:none;transition:left 0.06s ease,top 0.1s ease;animation:caretBlink 0.9s step-end infinite;box-shadow:0 0 6px rgba(212,169,106,0.5)}
+.caret.typing{animation:none;opacity:1}
+@keyframes caretBlink{0%,100%{opacity:1}50%{opacity:0}}
+#hidden-input{position:absolute;opacity:0;pointer-events:none;top:0;left:0;width:1px;height:1px}
 
-/* STATS BAR */
-.stats-row {
-  display: flex;
-  align-items: center;
-  gap: 2rem;
-  margin-bottom: 2rem;
-}
+.hint-row{display:flex;align-items:center;gap:1.5rem;font-size:12px;color:var(--muted)}
+kbd{background:var(--surface2);border:0.5px solid var(--border2);border-radius:4px;padding:1px 7px;font-family:var(--mono);font-size:11px;color:var(--muted2)}
+.sd-label{margin-left:auto;font-size:11px;color:var(--wrong);font-family:var(--mono);letter-spacing:0.05em;opacity:0;transition:opacity 0.2s}
+.sd-label.visible{opacity:1}
 
-.stat-box { display: flex; flex-direction: column; gap: 2px; min-width: 60px; }
-.stat-val {
-  font-family: var(--mono);
-  font-size: 32px;
-  font-weight: 300;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  transition: color 0.15s;
-}
-.stat-val.highlight { color: var(--accent); }
-.stat-lbl { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+/* RESULTS */
+#results-view{gap:2rem}
+.results-hero{display:flex;align-items:flex-end;gap:1rem}
+.results-wpm{font-family:var(--mono);font-size:80px;font-weight:300;color:var(--accent);line-height:1;font-variant-numeric:tabular-nums}
+.results-wpm-label{font-size:13px;color:var(--muted2);margin-bottom:10px}
+.new-pb{display:none;background:rgba(212,169,106,0.1);border:0.5px solid rgba(212,169,106,0.3);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--accent);font-family:var(--mono);margin-bottom:4px;align-self:flex-start}
+.new-pb.visible{display:block;animation:fadeUp 0.4s ease 0.2s both}
 
-.stat-sep { width: 1px; height: 32px; background: var(--border2); }
+.results-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.result-card{background:var(--surface);border:0.5px solid var(--border2);border-radius:10px;padding:14px 16px}
+.result-card .val{font-family:var(--mono);font-size:22px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--text)}
+.result-card .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:3px}
 
-/* CONTROLS ROW */
-.controls-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
-}
+.chart-wrap{background:var(--surface);border:0.5px solid var(--border2);border-radius:10px;padding:16px}
+.chart-title{font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:12px}
+.wpm-chart{height:64px;display:flex;align-items:flex-end;gap:4px}
+.wpm-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.wpm-bar{width:100%;background:var(--accent);border-radius:2px 2px 0 0;opacity:0.65;min-height:2px}
+.wpm-t{font-size:9px;color:var(--muted);font-family:var(--mono)}
 
-.pill-btn {
-  background: none;
-  border: 0.5px solid var(--border2);
-  color: var(--muted2);
-  border-radius: 20px;
-  padding: 5px 14px;
-  font-size: 12px;
-  font-family: var(--mono);
-  cursor: pointer;
-  transition: all 0.15s;
-  white-space: nowrap;
-}
-.pill-btn:hover { border-color: rgba(255,255,255,0.25); color: var(--text); }
-.pill-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(212,169,106,0.06); }
+.slow-words-wrap{}
+.slow-words-title{font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:10px}
+.slow-words-list{display:flex;flex-wrap:wrap;gap:6px}
+.slow-word{background:var(--surface);border:0.5px solid var(--border2);border-radius:6px;padding:4px 10px;font-family:var(--mono);font-size:13px;color:var(--muted2);display:flex;align-items:center;gap:6px}
+.slow-word .time{font-size:10px;color:var(--wrong)}
 
-.controls-spacer { flex: 1; }
+.results-actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn-primary{background:var(--accent);color:#1a1008;border:none;border-radius:8px;padding:10px 24px;font-family:var(--sans);font-size:14px;font-weight:500;cursor:pointer;transition:opacity 0.15s,transform 0.1s}
+.btn-primary:hover{opacity:0.88}
+.btn-primary:active{transform:scale(0.97)}
+.btn-ghost{background:none;border:0.5px solid var(--border2);color:var(--muted2);border-radius:8px;padding:10px 18px;font-family:var(--sans);font-size:14px;cursor:pointer;transition:all 0.15s}
+.btn-ghost:hover{border-color:rgba(255,255,255,0.25);color:var(--text)}
 
-.restart-btn {
-  background: none;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 4px;
-  display: flex;
-  align-items: center;
-  transition: color 0.15s;
-}
-.restart-btn:hover { color: var(--text); }
-.restart-btn svg { width: 16px; height: 16px; }
+/* LEADERBOARD */
+#leaderboard-view{gap:1.5rem}
+.lb-header{display:flex;align-items:center;justify-content:space-between;width:100%}
+.lb-title{font-size:18px;font-weight:400;color:var(--text)}
+.lb-filters{display:flex;gap:6px}
 
-/* TIMER BAR */
-.timer-track {
-  height: 1px;
-  background: var(--border);
-  margin-bottom: 1.5rem;
-  position: relative;
-  overflow: visible;
-}
-.timer-fill {
-  height: 1px;
-  background: var(--accent);
-  transition: width 1s linear, background 0.5s;
-  width: 100%;
-  position: relative;
-}
-.timer-fill::after {
-  content: '';
-  position: absolute;
-  right: -1px;
-  top: -3px;
-  width: 7px;
-  height: 7px;
-  background: var(--accent);
-  border-radius: 50%;
-  transition: background 0.5s;
-}
-.timer-fill.warn { background: #c4944a; }
-.timer-fill.warn::after { background: #c4944a; }
-.timer-fill.danger { background: var(--wrong); }
-.timer-fill.danger::after { background: var(--wrong); }
+.lb-table{width:100%;border-collapse:collapse}
+.lb-table th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;text-align:left;padding:8px 12px;border-bottom:0.5px solid var(--border2);font-weight:400}
+.lb-table td{padding:10px 12px;font-size:13px;border-bottom:0.5px solid var(--border);font-family:var(--mono);color:var(--muted2)}
+.lb-table tr:hover td{background:var(--surface)}
+.lb-table td.rank{font-size:11px;color:var(--muted);width:32px}
+.lb-table td.wpm-cell{font-size:18px;color:var(--text);font-weight:400}
+.lb-table td.name-cell{color:var(--text);font-family:var(--sans);font-size:13px;display:flex;align-items:center;gap:8px}
+.lb-table td.you-cell{color:var(--accent)}
+.rank-1{color:var(--accent) !important}
+.rank-2{color:#b8b8b8 !important}
+.rank-3{color:#c4844a !important}
+.lb-avatar{width:20px;height:20px;border-radius:50%;object-fit:cover}
+.lb-empty{font-size:14px;color:var(--muted);font-family:var(--mono);padding:2rem 0}
+.lb-loading{font-size:13px;color:var(--muted);font-family:var(--mono);padding:2rem 0;text-align:center}
+.your-row td{background:rgba(212,169,106,0.04) !important}
 
-/* WORDS AREA */
-.words-wrap {
-  position: relative;
-  cursor: text;
-  margin-bottom: 1.5rem;
-}
+/* HISTORY */
+#history-view{gap:1.5rem}
+.history-title{font-size:18px;font-weight:400;color:var(--text)}
+.history-empty{font-size:14px;color:var(--muted);font-family:var(--mono);padding:2rem 0}
+.history-list{display:flex;flex-direction:column;gap:6px;width:100%}
+.history-row{display:flex;align-items:center;background:var(--surface);border:0.5px solid var(--border);border-radius:8px;padding:12px 16px;gap:1rem;transition:border-color 0.15s}
+.history-row:hover{border-color:var(--border2)}
+.history-row .h-wpm{font-family:var(--mono);font-size:20px;font-weight:400;color:var(--text);min-width:70px;font-variant-numeric:tabular-nums}
+.history-row .h-acc{font-family:var(--mono);font-size:14px;color:var(--muted2);min-width:60px}
+.history-row .h-mode{font-size:12px;color:var(--muted);font-family:var(--mono)}
+.history-row .h-date{margin-left:auto;font-size:11px;color:var(--muted)}
+.history-row .h-pb{font-size:10px;color:var(--accent);font-family:var(--mono);background:rgba(212,169,106,0.1);border-radius:10px;padding:2px 8px}
+.history-graph{background:var(--surface);border:0.5px solid var(--border2);border-radius:10px;padding:16px}
+.history-graph-title{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:12px}
+.line-chart{position:relative;height:100px}
+.line-chart svg{width:100%;height:100%;overflow:visible}
 
-.words-display {
-  font-family: var(--mono);
-  font-size: 20px;
-  line-height: 2;
-  color: var(--muted);
-  user-select: none;
-  height: 124px;
-  overflow: hidden;
-  position: relative;
-}
+/* SIGN IN PROMPT */
+.signin-prompt{background:var(--surface);border:0.5px solid var(--border2);border-radius:12px;padding:1.5rem;display:flex;flex-direction:column;gap:10px;width:100%}
+.signin-prompt-title{font-size:14px;color:var(--text);font-weight:500}
+.signin-prompt-sub{font-size:13px;color:var(--muted2)}
+.github-btn{background:#f0f6fc;color:#0d1117;border:none;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px;font-family:var(--sans);transition:opacity 0.15s;align-self:flex-start}
+.github-btn:hover{opacity:0.9}
+.github-btn svg{width:18px;height:18px}
 
-.word { display: inline-block; margin-right: 0.6ch; position: relative; }
-.word.wrong-word::after {
-  content: '';
-  position: absolute;
-  bottom: 6px;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--wrong);
-  opacity: 0.4;
-}
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:0.5px solid var(--border2);border-radius:8px;padding:10px 20px;font-size:13px;color:var(--text);opacity:0;transition:all 0.25s;pointer-events:none;z-index:100;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-.char { position: relative; transition: color 0.05s; }
-.char.correct { color: var(--correct); }
-.char.wrong { color: var(--wrong); }
-.char.extra { color: var(--wrong); opacity: 0.7; }
-
-.caret {
-  position: absolute;
-  width: 2px;
-  height: 1.2em;
-  background: var(--cursor);
-  border-radius: 1px;
-  top: 0.15em;
-  pointer-events: none;
-  transition: left 0.06s ease, top 0.1s ease;
-  animation: caretBlink 0.9s step-end infinite;
-  box-shadow: 0 0 6px rgba(212,169,106,0.5);
-}
-.caret.typing { animation: none; opacity: 1; }
-@keyframes caretBlink { 0%,100%{opacity:1} 50%{opacity:0} }
-
-#hidden-input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-  top: 0; left: 0;
-  width: 1px; height: 1px;
-}
-
-/* HINT ROW */
-.hint-row {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  font-size: 12px;
-  color: var(--muted);
-}
-kbd {
-  background: var(--surface2);
-  border: 0.5px solid var(--border2);
-  border-radius: 4px;
-  padding: 1px 7px;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--muted2);
-}
-
-/* SUDDEN DEATH INDICATOR */
-.sd-label {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--wrong);
-  font-family: var(--mono);
-  letter-spacing: 0.05em;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-.sd-label.visible { opacity: 1; }
-
-/* RESULTS SCREEN */
-#results-view {
-  gap: 2rem;
-}
-
-.results-hero {
-  display: flex;
-  align-items: flex-end;
-  gap: 1rem;
-}
-.results-wpm {
-  font-family: var(--mono);
-  font-size: 80px;
-  font-weight: 300;
-  color: var(--accent);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.results-wpm-label { font-size: 13px; color: var(--muted2); margin-bottom: 10px; }
-
-.new-pb {
-  display: none;
-  background: rgba(212,169,106,0.1);
-  border: 0.5px solid rgba(212,169,106,0.3);
-  border-radius: 20px;
-  padding: 4px 12px;
-  font-size: 12px;
-  color: var(--accent);
-  font-family: var(--mono);
-  margin-bottom: 12px;
-  align-self: flex-start;
-}
-.new-pb.visible { display: block; animation: fadeUp 0.4s ease 0.2s both; }
-
-.results-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 8px;
-}
-.result-card {
-  background: var(--surface);
-  border: 0.5px solid var(--border2);
-  border-radius: 10px;
-  padding: 14px 16px;
-}
-.result-card .val {
-  font-family: var(--mono);
-  font-size: 22px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-}
-.result-card .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 3px; }
-
-/* WPM CHART */
-.chart-wrap {
-  background: var(--surface);
-  border: 0.5px solid var(--border2);
-  border-radius: 10px;
-  padding: 16px;
-}
-.chart-title { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 12px; }
-.wpm-chart { height: 64px; display: flex; align-items: flex-end; gap: 4px; }
-.wpm-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-.wpm-bar {
-  width: 100%;
-  background: var(--accent);
-  border-radius: 2px 2px 0 0;
-  opacity: 0.65;
-  min-height: 2px;
-}
-.wpm-t { font-size: 9px; color: var(--muted); font-family: var(--mono); }
-
-/* SLOW WORDS */
-.slow-words-wrap { }
-.slow-words-title { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
-.slow-words-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.slow-word {
-  background: var(--surface);
-  border: 0.5px solid var(--border2);
-  border-radius: 6px;
-  padding: 4px 10px;
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--muted2);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.slow-word .time { font-size: 10px; color: var(--wrong); }
-
-/* RESULTS ACTIONS */
-.results-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-
-.btn-primary {
-  background: var(--accent);
-  color: #1a1008;
-  border: none;
-  border-radius: 8px;
-  padding: 10px 24px;
-  font-family: var(--sans);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: opacity 0.15s, transform 0.1s;
-}
-.btn-primary:hover { opacity: 0.88; }
-.btn-primary:active { transform: scale(0.97); }
-
-.btn-ghost {
-  background: none;
-  border: 0.5px solid var(--border2);
-  color: var(--muted2);
-  border-radius: 8px;
-  padding: 10px 18px;
-  font-family: var(--sans);
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.btn-ghost:hover { border-color: rgba(255,255,255,0.25); color: var(--text); }
-
-/* HISTORY VIEW */
-#history-view { gap: 1.5rem; }
-
-.history-title { font-size: 18px; font-weight: 400; color: var(--text); }
-.history-empty { font-size: 14px; color: var(--muted); font-family: var(--mono); padding: 2rem 0; }
-
-.history-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-.history-row {
-  display: flex;
-  align-items: center;
-  background: var(--surface);
-  border: 0.5px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 16px;
-  gap: 1rem;
-  transition: border-color 0.15s;
-}
-.history-row:hover { border-color: var(--border2); }
-.history-row .h-wpm { font-family: var(--mono); font-size: 20px; font-weight: 400; color: var(--text); min-width: 70px; font-variant-numeric: tabular-nums; }
-.history-row .h-acc { font-family: var(--mono); font-size: 14px; color: var(--muted2); min-width: 60px; }
-.history-row .h-mode { font-size: 12px; color: var(--muted); font-family: var(--mono); }
-.history-row .h-date { margin-left: auto; font-size: 11px; color: var(--muted); }
-.history-row .h-pb { font-size: 10px; color: var(--accent); font-family: var(--mono); background: rgba(212,169,106,0.1); border-radius: 10px; padding: 2px 8px; }
-
-.history-graph { background: var(--surface); border: 0.5px solid var(--border2); border-radius: 10px; padding: 16px; }
-.history-graph-title { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px; }
-.line-chart { position: relative; height: 100px; }
-.line-chart svg { width: 100%; height: 100%; overflow: visible; }
-
-/* TOAST */
-.toast {
-  position: fixed;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%) translateY(20px);
-  background: var(--surface2);
-  border: 0.5px solid var(--border2);
-  border-radius: 8px;
-  padding: 10px 20px;
-  font-size: 13px;
-  color: var(--text);
-  opacity: 0;
-  transition: all 0.25s;
-  pointer-events: none;
-  z-index: 100;
-  white-space: nowrap;
-}
-.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-/* SHARE BTN SPECIAL */
-.share-icon { display: inline-block; margin-right: 4px; font-size: 12px; }
-
-/* RESPONSIVE */
-@media (max-width: 600px) {
-  nav { padding: 1rem 1.25rem; }
-  main { padding: 1.5rem 1rem; }
-  .results-wpm { font-size: 56px; }
-  .words-display { font-size: 18px; }
-  .stat-val { font-size: 24px; }
-}
+@media(max-width:600px){nav{padding:1rem 1.25rem}main{padding:1.5rem 1rem}.results-wpm{font-size:56px}.words-display{font-size:18px}.stat-val{font-size:24px}}
 </style>
 </head>
 <body>
 
 <nav>
   <div class="logo">type.</div>
+  <div class="nav-center">
+    <button class="nav-tab active" onclick="showView('test')" id="nav-test">test</button>
+    <button class="nav-tab" onclick="showView('leaderboard')" id="nav-leaderboard">leaderboard</button>
+    <button class="nav-tab" onclick="showView('history')" id="nav-history">history</button>
+  </div>
   <div class="nav-right">
     <div class="pb-badge" id="pb-badge">pb <span id="pb-display">—</span></div>
-    <button class="nav-tab active" onclick="showView('test')" id="nav-test">test</button>
-    <button class="nav-tab" onclick="showView('history')" id="nav-history">history</button>
+    <button class="auth-btn" id="auth-btn" onclick="handleAuth()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      sign in
+    </button>
+    <div id="user-menu" style="display:none;align-items:center;gap:8px">
+      <img class="avatar" id="user-avatar" src="" alt="">
+      <span style="font-size:13px;color:var(--muted2);font-family:var(--mono)" id="user-name"></span>
+      <button class="auth-btn" onclick="signOut()" style="font-size:11px;padding:3px 10px">out</button>
+    </div>
   </div>
 </nav>
 
@@ -506,25 +196,13 @@ kbd {
   <!-- TEST VIEW -->
   <div class="view active" id="test-view">
     <div class="stats-row">
-      <div class="stat-box">
-        <div class="stat-val" id="wpm-live">—</div>
-        <div class="stat-lbl">wpm</div>
-      </div>
+      <div class="stat-box"><div class="stat-val" id="wpm-live">—</div><div class="stat-lbl">wpm</div></div>
       <div class="stat-sep"></div>
-      <div class="stat-box">
-        <div class="stat-val" id="acc-live">—</div>
-        <div class="stat-lbl">acc</div>
-      </div>
+      <div class="stat-box"><div class="stat-val" id="acc-live">—</div><div class="stat-lbl">acc</div></div>
       <div class="stat-sep"></div>
-      <div class="stat-box">
-        <div class="stat-val" id="time-live">—</div>
-        <div class="stat-lbl">sec</div>
-      </div>
+      <div class="stat-box"><div class="stat-val" id="time-live">—</div><div class="stat-lbl">sec</div></div>
       <div class="stat-sep"></div>
-      <div class="stat-box">
-        <div class="stat-val" id="streak-live">0</div>
-        <div class="stat-lbl">streak</div>
-      </div>
+      <div class="stat-box"><div class="stat-val" id="streak-live">0</div><div class="stat-lbl">streak</div></div>
     </div>
 
     <div class="controls-row">
@@ -539,15 +217,11 @@ kbd {
       <button class="pill-btn" onclick="toggleSuddenDeath(this)" id="sd-btn">sudden death</button>
       <div class="controls-spacer"></div>
       <button class="restart-btn" onclick="restart()" title="restart">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M2 8a6 6 0 1 0 1.5-3.9M2 4v4h4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8a6 6 0 1 0 1.5-3.9M2 4v4h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </div>
 
-    <div class="timer-track">
-      <div class="timer-fill" id="timer-fill"></div>
-    </div>
+    <div class="timer-track"><div class="timer-fill" id="timer-fill"></div></div>
 
     <div class="words-wrap" onclick="focusInput()">
       <div class="words-display" id="words-display">
@@ -564,7 +238,7 @@ kbd {
   </div>
 
   <!-- RESULTS VIEW -->
-  <div class="view" id="results-view">
+  <div class="view" id="results-view" style="gap:2rem">
     <div class="new-pb" id="new-pb-badge">new personal best!</div>
     <div class="results-hero">
       <div>
@@ -572,7 +246,6 @@ kbd {
         <div class="results-wpm-label">words per minute</div>
       </div>
     </div>
-
     <div class="results-grid">
       <div class="result-card"><div class="val" id="res-acc">—</div><div class="lbl">accuracy</div></div>
       <div class="result-card"><div class="val" id="res-correct">—</div><div class="lbl">correct</div></div>
@@ -581,36 +254,51 @@ kbd {
       <div class="result-card"><div class="val" id="res-consistency">—</div><div class="lbl">consistency</div></div>
       <div class="result-card"><div class="val" id="res-time">—</div><div class="lbl">time</div></div>
     </div>
-
     <div class="chart-wrap">
       <div class="chart-title">wpm over time</div>
       <div class="wpm-chart" id="wpm-chart"></div>
     </div>
-
     <div class="slow-words-wrap" id="slow-words-section" style="display:none">
       <div class="slow-words-title">slowest words</div>
       <div class="slow-words-list" id="slow-words-list"></div>
     </div>
-
     <div class="results-actions">
       <button class="btn-primary" onclick="restart()">try again</button>
       <button class="btn-ghost" onclick="shareResult()">share result</button>
-      <button class="btn-ghost" onclick="showView('history')">history</button>
+      <button class="btn-ghost" onclick="showView('leaderboard')">leaderboard</button>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD VIEW -->
+  <div class="view" id="leaderboard-view">
+    <div class="lb-header">
+      <div class="lb-title">leaderboard</div>
+      <div class="lb-filters">
+        <button class="pill-btn active" onclick="setLbFilter('sentences',this)">sentences</button>
+        <button class="pill-btn" onclick="setLbFilter('words',this)">top words</button>
+        <button class="pill-btn" onclick="setLbFilter('code',this)">code</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:-6px">
+      <button class="pill-btn active" onclick="setLbTime(30,this)" id="lbt-30">30s</button>
+      <button class="pill-btn" onclick="setLbTime(60,this)" id="lbt-60">60s</button>
+      <button class="pill-btn" onclick="setLbTime(120,this)" id="lbt-120">2min</button>
+    </div>
+    <div id="lb-content" style="width:100%">
+      <div class="lb-loading">loading scores...</div>
     </div>
   </div>
 
   <!-- HISTORY VIEW -->
-  <div class="view" id="history-view">
+  <div class="view" id="history-view" style="gap:1.5rem">
     <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
       <div class="history-title">your history</div>
-      <button class="btn-ghost" style="font-size:12px;padding:6px 14px" onclick="clearHistory()">clear all</button>
+      <button class="btn-ghost" style="font-size:12px;padding:6px 14px" onclick="clearHistory()">clear local</button>
     </div>
-
     <div class="history-graph" id="history-graph-wrap" style="display:none;width:100%">
       <div class="history-graph-title">wpm trend</div>
       <div class="line-chart" id="history-line-chart"></div>
     </div>
-
     <div class="history-list" id="history-list"></div>
     <div class="history-empty" id="history-empty" style="display:none">no sessions yet — finish a test first.</div>
   </div>
@@ -620,6 +308,54 @@ kbd {
 <div class="toast" id="toast"></div>
 
 <script>
+const SUPABASE_URL = 'https://wiinshrpfotdbdodtrdr.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpaW5zaHJwZm90ZGJkb2R0cmRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwNjgyMTIsImV4cCI6MjA5MTY0NDIxMn0.xKrK1op4BlUAdK9uRB0jqqtO9zlKyKE4vmHk3UimXg8';
+const SITE_URL = 'https://sneh1117.github.io/Typing_test/';
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+let currentUser = null;
+
+// ── AUTH ─────────────────────────────────────────────────
+async function initAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session?.user) setUser(session.user);
+
+  sb.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) setUser(session.user);
+    else clearUser();
+  });
+}
+
+function setUser(user) {
+  currentUser = user;
+  const meta = user.user_metadata;
+  document.getElementById('user-avatar').src = meta.avatar_url || '';
+  document.getElementById('user-name').textContent = meta.user_name || meta.name || 'you';
+  document.getElementById('user-menu').style.display = 'flex';
+  document.getElementById('auth-btn').style.display = 'none';
+  updatePbBadge();
+}
+
+function clearUser() {
+  currentUser = null;
+  document.getElementById('user-menu').style.display = 'none';
+  document.getElementById('auth-btn').style.display = 'flex';
+}
+
+async function handleAuth() {
+  await sb.auth.signInWithOAuth({
+    provider: 'github',
+    options: { redirectTo: SITE_URL }
+  });
+}
+
+async function signOut() {
+  await sb.auth.signOut();
+  showToast('signed out');
+}
+
+// ── WORD POOLS ───────────────────────────────────────────
 const SENTENCES = [
   "the quick brown fox jumps over the lazy dog near the river bank where children play every summer afternoon",
   "programming is the art of telling another human what one wants the computer to do and making sure it follows through",
@@ -642,27 +378,32 @@ const SENTENCES = [
   "what you get by achieving your goals is not as important as what you become by achieving those very goals",
   "the only person you are destined to become is the person you decide to be starting from this very moment"
 ];
-
 const TOP_WORDS = "the be to of and a in that have it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us".split(' ');
-
 const CODE_SNIPPETS = [
   "const result = array filter item return item value greater than zero map item return item name join comma",
   "function debounce func wait let timeout return function args clearTimeout timeout timeout setTimeout func apply this args wait",
   "const fetchData async url try const response await fetch url const data await response json return data catch error console log error",
-  "class EventEmitter constructor this listeners new Map on event cb if not this listeners has event this listeners set event array this listeners get event push cb",
-  "const memoize fn const cache new Map return function args const key JSON stringify args if cache has key return cache get key const result fn apply this args cache set key result return result",
-  "export default function useLocalStorage key initial const stored window localStorage getItem key const value stored JSON parse stored initial const setValue val window localStorage setItem key JSON stringify val return value setValue"
+  "class EventEmitter constructor this listeners new Map on event cb if not this listeners has event this listeners set event array push cb",
+  "const memoize fn const cache new Map return function args const key JSON stringify args if cache has key return cache get key const result fn apply this args cache set key result return result"
 ];
 
+function getWordPool() {
+  if (mode.words === 'words') return [...TOP_WORDS].sort(() => Math.random()-0.5).slice(0,80);
+  if (mode.words === 'code') return [...CODE_SNIPPETS].sort(() => Math.random()-0.5).slice(0,3).join(' ').split(' ').slice(0,80);
+  const s = [...SENTENCES].sort(() => Math.random()-0.5);
+  return (s[0]+' '+s[1]+' '+s[2]).trim().split(' ').slice(0,100);
+}
+
+// ── GAME STATE ───────────────────────────────────────────
 let mode = { time: 30, words: 'sentences', sudden: false };
 let state = {
-  words: [], wordEls: [], wordIndex: 0, charIndex: 0,
-  correctChars: 0, wrongChars: 0, totalTyped: 0,
-  started: false, finished: false,
-  timeLeft: 30, totalTime: 30,
-  timer: null, wpmHistory: [],
-  wordTimes: [], wordStart: null,
-  caretTyping: false, caretTimer: null
+  words:[],wordEls:[],wordIndex:0,charIndex:0,
+  correctChars:0,wrongChars:0,totalTyped:0,
+  started:false,finished:false,
+  timeLeft:30,totalTime:30,
+  timer:null,wpmHistory:[],
+  wordTimes:[],wordStart:null,
+  caretTyping:false,caretTimer:null
 };
 
 const $ = id => document.getElementById(id);
@@ -670,55 +411,144 @@ const input = $('hidden-input');
 const display = $('words-display');
 const caret = $('caret');
 
-// ── STORAGE ──────────────────────────────────────────────
-function saveSession(sess) {
-  const history = getHistory();
-  history.unshift(sess);
-  if (history.length > 50) history.pop();
-  localStorage.setItem('type_history', JSON.stringify(history));
+// ── LOCAL STORAGE ────────────────────────────────────────
+function saveLocal(sess) {
+  const h = getLocalHistory();
+  h.unshift(sess);
+  if (h.length > 50) h.pop();
+  localStorage.setItem('type_history', JSON.stringify(h));
 }
-
-function getHistory() {
-  try { return JSON.parse(localStorage.getItem('type_history') || '[]'); } catch { return []; }
+function getLocalHistory() {
+  try { return JSON.parse(localStorage.getItem('type_history')||'[]'); } catch { return []; }
 }
-
-function getPB() {
-  const h = getHistory();
-  if (!h.length) return null;
-  return Math.max(...h.map(s => s.wpm));
+function getLocalPB() {
+  const h = getLocalHistory();
+  return h.length ? Math.max(...h.map(s=>s.wpm)) : null;
 }
-
 function getStreak() {
-  try { return parseInt(localStorage.getItem('type_streak') || '0'); } catch { return 0; }
+  try { return parseInt(localStorage.getItem('type_streak')||'0'); } catch { return 0; }
 }
-
 function setStreak(n) { localStorage.setItem('type_streak', String(n)); }
 
-// ── WORD POOL ─────────────────────────────────────────────
-function getWordPool() {
-  if (mode.words === 'words') {
-    const shuffled = [...TOP_WORDS].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, 80);
-  }
-  if (mode.words === 'code') {
-    const shuffled = [...CODE_SNIPPETS].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, 3).join(' ').split(' ').slice(0, 80);
-  }
-  const shuffled = [...SENTENCES].sort(() => Math.random() - 0.5);
-  return (shuffled[0] + ' ' + shuffled[1] + ' ' + shuffled[2]).trim().split(' ').slice(0, 100);
+// ── SUPABASE SCORE SAVE ──────────────────────────────────
+async function saveScore(sess) {
+  if (!currentUser) return;
+  const meta = currentUser.user_metadata;
+  await sb.from('scores').insert({
+    user_id: currentUser.id,
+    username: meta.user_name || meta.name || 'anon',
+    avatar_url: meta.avatar_url || '',
+    wpm: sess.wpm,
+    accuracy: sess.acc,
+    raw_wpm: sess.raw,
+    consistency: sess.consistency,
+    mode: sess.mode,
+    duration: sess.time,
+    sudden_death: sess.sudden
+  });
 }
 
-// ── BUILD DISPLAY ─────────────────────────────────────────
+// ── LEADERBOARD ──────────────────────────────────────────
+let lbFilter = { mode: 'sentences', time: 30 };
+
+function setLbFilter(m, btn) {
+  document.querySelectorAll('#leaderboard-view .lb-filters .pill-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  lbFilter.mode = m;
+  loadLeaderboard();
+}
+
+function setLbTime(t, btn) {
+  ['lbt-30','lbt-60','lbt-120'].forEach(id => $(id).classList.remove('active'));
+  btn.classList.add('active');
+  lbFilter.time = t;
+  loadLeaderboard();
+}
+
+async function loadLeaderboard() {
+  const content = $('lb-content');
+  content.innerHTML = '<div class="lb-loading">loading...</div>';
+
+  const { data, error } = await sb
+    .from('scores')
+    .select('username, avatar_url, wpm, accuracy, user_id, created_at')
+    .eq('mode', lbFilter.mode)
+    .eq('duration', lbFilter.time)
+    .order('wpm', { ascending: false })
+    .limit(50);
+
+  if (error || !data) {
+    content.innerHTML = '<div class="lb-empty">could not load scores. check your supabase table setup.</div>';
+    return;
+  }
+
+  // Deduplicate: best score per user
+  const seen = new Map();
+  data.forEach(row => {
+    if (!seen.has(row.user_id) || row.wpm > seen.get(row.user_id).wpm) seen.set(row.user_id, row);
+  });
+  const rows = [...seen.values()].sort((a,b) => b.wpm - a.wpm).slice(0, 20);
+
+  if (!rows.length) {
+    content.innerHTML = '<div class="lb-empty">no scores yet for this mode — be the first!</div>';
+    return;
+  }
+
+  const table = document.createElement('table');
+  table.className = 'lb-table';
+  table.innerHTML = `<thead><tr><th>#</th><th>player</th><th>wpm</th><th>accuracy</th><th>date</th></tr></thead>`;
+  const tbody = document.createElement('tbody');
+
+  rows.forEach((row, i) => {
+    const isYou = currentUser && row.user_id === currentUser.id;
+    const tr = document.createElement('tr');
+    if (isYou) tr.className = 'your-row';
+    const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : '';
+    const d = new Date(row.created_at);
+    const dateStr = d.toLocaleDateString('en',{month:'short',day:'numeric'});
+    tr.innerHTML = `
+      <td class="rank ${rankClass}">${i===0?'⬡':i===1?'⬡':i===2?'⬡':i+1}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;font-family:var(--sans);font-size:13px;color:${isYou?'var(--accent)':'var(--text)'}">
+          ${row.avatar_url ? `<img class="lb-avatar" src="${row.avatar_url}" alt="">` : ''}
+          ${row.username}${isYou?' (you)':''}
+        </div>
+      </td>
+      <td class="wpm-cell ${rankClass}">${row.wpm}</td>
+      <td>${row.accuracy}%</td>
+      <td>${dateStr}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  table.appendChild(tbody);
+  content.innerHTML = '';
+  content.appendChild(table);
+
+  if (!currentUser) {
+    const prompt = document.createElement('div');
+    prompt.className = 'signin-prompt';
+    prompt.style.marginTop = '1rem';
+    prompt.innerHTML = `
+      <div class="signin-prompt-title">sign in to appear on the leaderboard</div>
+      <div class="signin-prompt-sub">your scores are saved locally until you sign in with GitHub</div>
+      <button class="github-btn" onclick="handleAuth()">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        sign in with github
+      </button>
+    `;
+    content.appendChild(prompt);
+  }
+}
+
+// ── BUILD DISPLAY ────────────────────────────────────────
 function buildDisplay() {
   state.words = getWordPool();
-  const nodes = display.querySelectorAll('.word');
-  nodes.forEach(n => n.remove());
-
+  display.querySelectorAll('.word').forEach(n => n.remove());
   state.wordEls = [];
   state.words.forEach((w, wi) => {
     const el = document.createElement('span');
     el.className = 'word';
-    el.dataset.wi = wi;
     w.split('').forEach(ch => {
       const s = document.createElement('span');
       s.className = 'char';
@@ -731,56 +561,40 @@ function buildDisplay() {
   updateCaret();
 }
 
-// ── CARET ─────────────────────────────────────────────────
 function updateCaret() {
-  const wi = state.wordIndex;
-  const ci = state.charIndex;
-  const wordEl = state.wordEls[wi];
+  const wordEl = state.wordEls[state.wordIndex];
   if (!wordEl) return;
   const chars = wordEl.querySelectorAll('.char');
-  const targetChar = chars[ci] || chars[chars.length - 1];
+  const targetChar = chars[state.charIndex] || chars[chars.length-1];
   if (!targetChar) return;
-
-  const displayRect = display.getBoundingClientRect();
-  const charRect = targetChar.getBoundingClientRect();
-
-  let left = charRect.left - displayRect.left;
-  if (ci >= chars.length) left += charRect.width;
-
-  const top = charRect.top - displayRect.top;
+  const dr = display.getBoundingClientRect();
+  const cr = targetChar.getBoundingClientRect();
+  let left = cr.left - dr.left;
+  if (state.charIndex >= chars.length) left += cr.width;
+  const top = cr.top - dr.top + display.scrollTop;
   caret.style.left = left + 'px';
   caret.style.top = top + 'px';
-
   clearTimeout(state.caretTimer);
   caret.classList.add('typing');
   state.caretTimer = setTimeout(() => caret.classList.remove('typing'), 500);
-
-  // Scroll if needed
-  const lineHeight = charRect.height * 2;
-  if (top > lineHeight * 1.2) {
-    const firstWordRect = state.wordEls[0].getBoundingClientRect();
-    const offset = top - lineHeight;
-    display.scrollTop = offset;
-  }
+  if (top > 80) display.scrollTop = top - 40;
 }
 
-// ── CONTROLS ──────────────────────────────────────────────
-function setTime(secs, btn) {
+// ── CONTROLS ─────────────────────────────────────────────
+function setTime(s, btn) {
   document.querySelectorAll('.controls-row .pill-btn').forEach(b => {
     if (['30s','60s','2min'].includes(b.textContent)) b.classList.remove('active');
   });
   btn.classList.add('active');
-  mode.time = secs;
+  mode.time = s;
   restart();
 }
-
 function setWordMode(m, btn) {
   ['wm-sentences','wm-words','wm-code'].forEach(id => $(id).classList.remove('active'));
   btn.classList.add('active');
   mode.words = m;
   restart();
 }
-
 function toggleSuddenDeath(btn) {
   mode.sudden = !mode.sudden;
   btn.classList.toggle('active', mode.sudden);
@@ -799,49 +613,30 @@ function startTimer() {
     else if (pct <= 0.5) $('timer-fill').className = 'timer-fill warn';
     updateStats();
     const elapsed = state.totalTime - state.timeLeft;
-    if (elapsed > 0 && elapsed % 5 === 0) {
-      state.wpmHistory.push({ t: elapsed, wpm: calcWpm() });
-    }
+    if (elapsed > 0 && elapsed % 5 === 0) state.wpmHistory.push({ t: elapsed, wpm: calcWpm() });
     if (state.timeLeft <= 0) endTest();
   }, 1000);
 }
 
-// ── STATS ─────────────────────────────────────────────────
-function calcWpm() {
-  const elapsed = (state.totalTime - state.timeLeft) || 1;
-  return Math.round((state.correctChars / 5) / (elapsed / 60));
-}
-
-function calcRaw() {
-  const elapsed = (state.totalTime - state.timeLeft) || 1;
-  return Math.round((state.totalTyped / 5) / (elapsed / 60));
-}
-
-function calcAcc() {
-  if (!state.totalTyped) return 100;
-  return Math.round((state.correctChars / state.totalTyped) * 100);
-}
-
+function calcWpm() { const e=(state.totalTime-state.timeLeft)||1; return Math.round((state.correctChars/5)/(e/60)); }
+function calcRaw() { const e=(state.totalTime-state.timeLeft)||1; return Math.round((state.totalTyped/5)/(e/60)); }
+function calcAcc() { return state.totalTyped ? Math.round(state.correctChars/state.totalTyped*100) : 100; }
 function calcConsistency() {
-  const wmps = state.wpmHistory.map(p => p.wpm);
-  if (wmps.length < 2) return 100;
-  const avg = wmps.reduce((a,b) => a+b,0) / wmps.length;
-  const variance = wmps.reduce((a,b) => a + Math.pow(b-avg,2), 0) / wmps.length;
-  const sd = Math.sqrt(variance);
-  return Math.max(0, Math.round(100 - (sd / avg * 100)));
+  const w = state.wpmHistory.map(p=>p.wpm);
+  if (w.length < 2) return 100;
+  const avg = w.reduce((a,b)=>a+b,0)/w.length;
+  const sd = Math.sqrt(w.reduce((a,b)=>a+Math.pow(b-avg,2),0)/w.length);
+  return Math.max(0, Math.round(100-(sd/avg*100)));
 }
-
 function updateStats() {
   if (!state.started) return;
-  const wpm = calcWpm();
-  const acc = calcAcc();
-  $('wpm-live').textContent = wpm;
-  $('acc-live').textContent = acc + '%';
+  $('wpm-live').textContent = calcWpm();
+  $('acc-live').textContent = calcAcc() + '%';
 }
 
-// ── INPUT HANDLING ────────────────────────────────────────
+// ── INPUT ─────────────────────────────────────────────────
 input.addEventListener('keydown', e => {
-  if (e.key === 'Tab' || e.key === 'Escape') { e.preventDefault(); restart(); return; }
+  if (e.key === 'Tab' || e.key === 'Escape') { e.preventDefault(); restart(); }
 });
 
 input.addEventListener('input', e => {
@@ -852,7 +647,6 @@ input.addEventListener('input', e => {
     startTimer();
     $('time-live').textContent = state.timeLeft;
   }
-
   const typed = input.value;
   const word = state.words[state.wordIndex];
 
@@ -862,11 +656,8 @@ input.addEventListener('input', e => {
     state.wordStart = Date.now();
     input.value = '';
     state.charIndex = 0;
-
     const wordEl = state.wordEls[state.wordIndex];
-    const hasErrors = wordEl.querySelector('.char.wrong');
-    if (hasErrors) wordEl.classList.add('wrong-word');
-
+    if (wordEl.querySelector('.char.wrong')) wordEl.classList.add('wrong-word');
     state.wordIndex++;
     if (state.wordIndex >= state.words.length) { endTest(); return; }
     updateCaret();
@@ -886,11 +677,9 @@ input.addEventListener('input', e => {
 
   const typedChar = typed[state.charIndex];
   if (typedChar === undefined) return;
-  const correctChar = word[state.charIndex];
   const charEl = state.wordEls[state.wordIndex]?.querySelectorAll('.char')[state.charIndex];
-
   state.totalTyped++;
-  if (typedChar === correctChar) {
+  if (typedChar === word[state.charIndex]) {
     state.correctChars++;
     if (charEl) charEl.classList.add('correct');
   } else {
@@ -898,45 +687,31 @@ input.addEventListener('input', e => {
     if (charEl) charEl.classList.add('wrong');
     if (mode.sudden) { endTest(true); return; }
   }
-
   state.charIndex++;
   updateCaret();
   updateStats();
 });
 
 // ── END TEST ──────────────────────────────────────────────
-function endTest(suddenDeath = false) {
+async function endTest(suddenDeath = false) {
   if (state.finished) return;
   state.finished = true;
   clearInterval(state.timer);
   state.timer = null;
   input.blur();
 
-  const wpm = calcWpm();
-  const acc = calcAcc();
-  const raw = calcRaw();
-  const consistency = calcConsistency();
-  const pb = getPB();
-  const isNewPb = !pb || wpm > pb;
+  const wpm = calcWpm(), acc = calcAcc(), raw = calcRaw(), consistency = calcConsistency();
+  const localPb = getLocalPB();
+  const isNewPb = !localPb || wpm > localPb;
 
-  const sess = {
-    wpm, acc, raw, consistency,
-    mode: mode.words,
-    time: mode.time,
-    sudden: mode.sudden,
-    date: Date.now(),
-    isPb: isNewPb
-  };
-  saveSession(sess);
+  const sess = { wpm, acc, raw, consistency, mode: mode.words, time: mode.time, sudden: mode.sudden, date: Date.now(), isPb: isNewPb };
+  saveLocal(sess);
+  if (isNewPb) { setStreak(getStreak()+1); $('streak-live').textContent = getStreak(); }
+  updatePbBadge();
 
-  if (isNewPb) {
-    const streak = getStreak() + 1;
-    setStreak(streak);
-    $('streak-live').textContent = streak;
-    updatePbBadge();
-  }
+  // Save to Supabase if signed in
+  await saveScore(sess);
 
-  // Fill results
   $('res-wpm').textContent = wpm;
   $('res-acc').textContent = acc + '%';
   $('res-correct').textContent = state.correctChars;
@@ -944,11 +719,12 @@ function endTest(suddenDeath = false) {
   $('res-raw').textContent = raw;
   $('res-consistency').textContent = consistency + '%';
   $('res-time').textContent = suddenDeath ? 'rip' : mode.time + 's';
-
   $('new-pb-badge').classList.toggle('visible', isNewPb);
 
   renderWpmChart();
   renderSlowWords();
+
+  if (!currentUser) showToast('sign in to appear on the leaderboard');
   showView('results');
 }
 
@@ -956,106 +732,62 @@ function renderWpmChart() {
   const chart = $('wpm-chart');
   chart.innerHTML = '';
   if (!state.wpmHistory.length) return;
-  const max = Math.max(...state.wpmHistory.map(p => p.wpm), 1);
+  const max = Math.max(...state.wpmHistory.map(p=>p.wpm), 1);
   state.wpmHistory.forEach(p => {
-    const col = document.createElement('div');
-    col.className = 'wpm-col';
-    const bar = document.createElement('div');
-    bar.className = 'wpm-bar';
-    bar.style.height = Math.round((p.wpm / max) * 56) + 'px';
-    bar.title = p.wpm + ' wpm';
-    const lbl = document.createElement('div');
-    lbl.className = 'wpm-t';
-    lbl.textContent = p.t + 's';
-    col.appendChild(bar);
-    col.appendChild(lbl);
-    chart.appendChild(col);
+    const col = document.createElement('div'); col.className = 'wpm-col';
+    const bar = document.createElement('div'); bar.className = 'wpm-bar';
+    bar.style.height = Math.round((p.wpm/max)*56)+'px'; bar.title = p.wpm+' wpm';
+    const lbl = document.createElement('div'); lbl.className = 'wpm-t'; lbl.textContent = p.t+'s';
+    col.appendChild(bar); col.appendChild(lbl); chart.appendChild(col);
   });
 }
 
 function renderSlowWords() {
-  const times = [...state.wordTimes].sort((a,b) => b.ms - a.ms).slice(0, 6);
-  if (!times.length) { $('slow-words-section').style.display = 'none'; return; }
-  $('slow-words-section').style.display = 'block';
-  const list = $('slow-words-list');
-  list.innerHTML = '';
-  times.forEach(({ word, ms }) => {
-    const el = document.createElement('div');
-    el.className = 'slow-word';
-    el.innerHTML = `${word} <span class="time">${(ms/1000).toFixed(1)}s</span>`;
+  const times = [...state.wordTimes].sort((a,b)=>b.ms-a.ms).slice(0,6);
+  if (!times.length) { $('slow-words-section').style.display='none'; return; }
+  $('slow-words-section').style.display='block';
+  const list = $('slow-words-list'); list.innerHTML='';
+  times.forEach(({word,ms}) => {
+    const el = document.createElement('div'); el.className='slow-word';
+    el.innerHTML=`${word} <span class="time">${(ms/1000).toFixed(1)}s</span>`;
     list.appendChild(el);
   });
 }
 
-// ── SHARE ─────────────────────────────────────────────────
 function shareResult() {
-  const wpm = $('res-wpm').textContent;
-  const acc = $('res-acc').textContent;
-  const text = `just hit ${wpm} wpm with ${acc} accuracy on type. can you beat it? ${location.href}`;
-  if (navigator.share) {
-    navigator.share({ text }).catch(() => {});
-  } else {
-    navigator.clipboard.writeText(text).then(() => showToast('copied to clipboard'));
-  }
+  const wpm = $('res-wpm').textContent, acc = $('res-acc').textContent;
+  const text = `just hit ${wpm} wpm with ${acc} accuracy on type. beat me → ${SITE_URL}`;
+  if (navigator.share) navigator.share({text}).catch(()=>{});
+  else navigator.clipboard.writeText(text).then(()=>showToast('copied to clipboard'));
 }
 
-// ── HISTORY VIEW ──────────────────────────────────────────
+// ── HISTORY ──────────────────────────────────────────────
 function renderHistory() {
-  const history = getHistory();
-  const list = $('history-list');
-  const empty = $('history-empty');
-  const graphWrap = $('history-graph-wrap');
+  const history = getLocalHistory();
+  const list = $('history-list'), empty = $('history-empty'), gw = $('history-graph-wrap');
   list.innerHTML = '';
-
-  if (!history.length) {
-    empty.style.display = 'block';
-    graphWrap.style.display = 'none';
-    return;
-  }
-  empty.style.display = 'none';
-  graphWrap.style.display = 'block';
-
+  if (!history.length) { empty.style.display='block'; gw.style.display='none'; return; }
+  empty.style.display='none'; gw.style.display='block';
   history.forEach(sess => {
-    const row = document.createElement('div');
-    row.className = 'history-row';
+    const row = document.createElement('div'); row.className='history-row';
     const d = new Date(sess.date);
-    const dateStr = d.toLocaleDateString('en', { month: 'short', day: 'numeric' }) + ' ' +
-      d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
-    row.innerHTML = `
-      <div class="h-wpm">${sess.wpm}</div>
-      <div class="h-acc">${sess.acc}%</div>
-      <div class="h-mode">${sess.mode} · ${sess.time}s${sess.sudden ? ' · sd' : ''}</div>
-      ${sess.isPb ? '<div class="h-pb">pb</div>' : ''}
-      <div class="h-date">${dateStr}</div>
-    `;
+    const ds = d.toLocaleDateString('en',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit'});
+    row.innerHTML=`<div class="h-wpm">${sess.wpm}</div><div class="h-acc">${sess.acc}%</div><div class="h-mode">${sess.mode} · ${sess.time}s${sess.sudden?' · sd':''}</div>${sess.isPb?'<div class="h-pb">pb</div>':''}<div class="h-date">${ds}</div>`;
     list.appendChild(row);
   });
-
-  renderHistoryGraph(history.slice(0, 20).reverse());
+  renderHistoryGraph(history.slice(0,20).reverse());
 }
 
 function renderHistoryGraph(sessions) {
   const container = $('history-line-chart');
-  if (sessions.length < 2) { container.innerHTML = ''; return; }
-
-  const wpms = sessions.map(s => s.wpm);
-  const min = Math.min(...wpms);
-  const max = Math.max(...wpms);
-  const range = max - min || 1;
-  const W = 100, H = 100;
-  const pts = wpms.map((w, i) => {
-    const x = (i / (wpms.length - 1)) * W;
-    const y = H - ((w - min) / range * 80) - 10;
-    return `${x},${y}`;
-  });
-
-  container.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">
+  if (sessions.length < 2) { container.innerHTML=''; return; }
+  const wpms = sessions.map(s=>s.wpm);
+  const min=Math.min(...wpms), max=Math.max(...wpms), range=max-min||1;
+  const pts = wpms.map((w,i) => `${(i/(wpms.length-1))*100},${100-((w-min)/range*80)-10}`);
+  container.innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none">
     <polyline points="${pts.join(' ')}" fill="none" stroke="#d4a96a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-    <polyline points="0,${H} ${pts.join(' ')} ${W},${H}" fill="rgba(212,169,106,0.08)" stroke="none"/>
-    ${wpms.map((w,i) => {
-      const [x,y] = pts[i].split(',');
-      return `<circle cx="${x}" cy="${y}" r="2" fill="#d4a96a" vector-effect="non-scaling-stroke"/>`;
-    }).join('')}
+    <polyline points="0,100 ${pts.join(' ')} 100,100" fill="rgba(212,169,106,0.08)" stroke="none"/>
+    ${wpms.map((w,i)=>{const[x,y]=pts[i].split(',');return`<circle cx="${x}" cy="${y}" r="2" fill="#d4a96a" vector-effect="non-scaling-stroke"/>`;}).join('')}
   </svg>`;
 }
 
@@ -1065,65 +797,56 @@ function clearHistory() {
   $('streak-live').textContent = 0;
   updatePbBadge();
   renderHistory();
-  showToast('history cleared');
+  showToast('local history cleared');
 }
 
-// ── PB BADGE ──────────────────────────────────────────────
+// ── PB BADGE ─────────────────────────────────────────────
 function updatePbBadge() {
-  const pb = getPB();
-  if (pb) {
-    $('pb-badge').classList.add('visible');
-    $('pb-display').textContent = pb + ' wpm';
-  } else {
-    $('pb-badge').classList.remove('visible');
-  }
+  const pb = getLocalPB();
+  if (pb) { $('pb-badge').classList.add('visible'); $('pb-display').textContent = pb+' wpm'; }
+  else $('pb-badge').classList.remove('visible');
 }
 
 // ── RESTART ───────────────────────────────────────────────
 function restart() {
   clearInterval(state.timer);
   state = {
-    words: [], wordEls: [], wordIndex: 0, charIndex: 0,
-    correctChars: 0, wrongChars: 0, totalTyped: 0,
-    started: false, finished: false,
-    timeLeft: mode.time, totalTime: mode.time,
-    timer: null, wpmHistory: [],
-    wordTimes: [], wordStart: null,
-    caretTyping: false, caretTimer: null
+    words:[],wordEls:[],wordIndex:0,charIndex:0,
+    correctChars:0,wrongChars:0,totalTyped:0,
+    started:false,finished:false,
+    timeLeft:mode.time,totalTime:mode.time,
+    timer:null,wpmHistory:[],
+    wordTimes:[],wordStart:null,
+    caretTyping:false,caretTimer:null
   };
-
-  input.value = '';
-  $('wpm-live').textContent = '—';
-  $('acc-live').textContent = '—';
-  $('time-live').textContent = mode.time;
-  $('streak-live').textContent = getStreak();
-  $('timer-fill').style.width = '100%';
-  $('timer-fill').className = 'timer-fill';
-  display.scrollTop = 0;
-
+  input.value='';
+  $('wpm-live').textContent='—';
+  $('acc-live').textContent='—';
+  $('time-live').textContent=mode.time;
+  $('streak-live').textContent=getStreak();
+  $('timer-fill').style.width='100%';
+  $('timer-fill').className='timer-fill';
+  display.scrollTop=0;
   buildDisplay();
   showView('test');
   focusInput();
 }
 
-// ── NAVIGATION ────────────────────────────────────────────
+// ── NAV ───────────────────────────────────────────────────
 function showView(name) {
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-  $(`${name}-view`).classList.add('active');
-  if ($(`nav-${name}`)) $(`nav-${name}`).classList.add('active');
-  if (name === 'history') renderHistory();
-  if (name === 'test') focusInput();
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  $(name+'-view').classList.add('active');
+  if ($('nav-'+name)) $('nav-'+name).classList.add('active');
+  if (name==='history') renderHistory();
+  if (name==='leaderboard') loadLeaderboard();
+  if (name==='test') focusInput();
 }
 
 function focusInput() { input.focus(); }
-
-// ── TOAST ─────────────────────────────────────────────────
 function showToast(msg) {
-  const t = $('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2200);
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
 }
 
 // ── INIT ──────────────────────────────────────────────────
@@ -1131,6 +854,7 @@ updatePbBadge();
 $('streak-live').textContent = getStreak();
 buildDisplay();
 focusInput();
+initAuth();
 </script>
 </body>
 </html>
