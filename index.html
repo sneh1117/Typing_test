@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Type — typing speed test</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --border: rgba(255,255,255,0.08);
+    --text: #e8e6e0;
+    --muted: #666;
+    --accent: #c8b8f0;
+    --correct: #7ec89a;
+    --wrong: #e87070;
+    --cursor: #c8b8f0;
+    --font-mono: 'Courier New', Courier, monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+
+  header {
+    position: absolute;
+    top: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 720px;
+  }
+
+  .stats-bar {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 2.5rem;
+    align-items: baseline;
+  }
+
+  .stat { display: flex; flex-direction: column; gap: 2px; }
+  .stat-val {
+    font-size: 28px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    transition: color 0.2s;
+  }
+  .stat-val.pulse { color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .timer-bar-wrap {
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    margin-bottom: 2rem;
+    overflow: hidden;
+  }
+  .timer-bar {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 1px;
+    width: 100%;
+    transition: width 1s linear, background 0.5s;
+  }
+  .timer-bar.warn { background: #e8a870; }
+  .timer-bar.danger { background: var(--wrong); }
+
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 2rem;
+  }
+  .mode-tab {
+    background: none;
+    border: 0.5px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 4px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-tab:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+  .mode-tab.active { border-color: var(--accent); color: var(--accent); }
+
+  .words-display {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    line-height: 1.9;
+    color: var(--muted);
+    position: relative;
+    user-select: none;
+    cursor: text;
+    min-height: 140px;
+    overflow: hidden;
+  }
+
+  .word { display: inline-block; margin-right: 0.5ch; white-space: nowrap; }
+
+  .char { position: relative; }
+  .char.correct { color: var(--correct); }
+  .char.wrong { color: var(--wrong); text-decoration: underline; text-underline-offset: 3px; }
+  .char.current::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10%;
+    height: 80%;
+    width: 2px;
+    background: var(--cursor);
+    animation: blink 0.8s step-end infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  #hidden-input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    top: 0; left: 0;
+    width: 1px; height: 1px;
+  }
+
+  .hint {
+    margin-top: 1.5rem;
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  kbd {
+    background: var(--surface);
+    border: 0.5px solid rgba(255,255,255,0.12);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--muted);
+  }
+
+  .restart-btn {
+    background: none;
+    border: 0.5px solid rgba(255,255,255,0.15);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-left: auto;
+  }
+  .restart-btn:hover { border-color: rgba(255,255,255,0.3); color: var(--text); }
+
+  .results-screen {
+    display: none;
+    flex-direction: column;
+    gap: 1.5rem;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  .results-screen.visible { display: flex; }
+
+  .big-wpm {
+    font-size: 72px;
+    font-weight: 500;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .big-label { font-size: 13px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 4px; }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+  }
+  .result-card {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 1rem;
+  }
+  .result-card .val { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .result-card .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+
+  .try-again-btn {
+    background: var(--accent);
+    color: #1a1040;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 28px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    align-self: flex-start;
+  }
+  .try-again-btn:hover { opacity: 0.88; }
+
+  .wpm-chart {
+    height: 60px;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+  }
+  .wpm-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .wpm-bar {
+    width: 100%;
+    background: var(--accent);
+    border-radius: 2px 2px 0 0;
+    opacity: 0.7;
+    min-height: 2px;
+    transition: height 0.4s ease;
+  }
+  .wpm-bar-lbl { font-size: 10px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>type</header>
+
+<div class="container">
+  <div id="test-view">
+    <div class="stats-bar">
+      <div class="stat">
+        <span class="stat-val" id="wpm-live">—</span>
+        <span class="stat-label">wpm</span>
+      </div>
+      <div class="stat">
+        <span class="stat-val" id="acc-live">—</span>
+        <span class="stat-label">accuracy</span>
+      </div>
+      <div class="stat">
+        <span class="stat-val" id="time-live">60</span>
+        <span class="stat-label">seconds</span>
+      </div>
+      <button class="restart-btn" onclick="restart()">restart</button>
+    </div>
+
+    <div class="timer-bar-wrap">
+      <div class="timer-bar" id="timer-bar"></div>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" onclick="setMode(30,this)">30s</button>
+      <button class="mode-tab" onclick="setMode(60,this)">60s</button>
+      <button class="mode-tab" onclick="setMode(120,this)">2 min</button>
+    </div>
+
+    <div class="words-display" id="words-display" onclick="focusInput()">
+      <input id="hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    </div>
+
+    <div class="hint">
+      <span><kbd>Tab</kbd> restart</span>
+      <span><kbd>Esc</kbd> restart</span>
+    </div>
+  </div>
+
+  <div class="results-screen" id="results-view">
+    <div>
+      <div class="big-wpm" id="res-wpm">0</div>
+      <div class="big-label">words per minute</div>
+    </div>
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="val" id="res-acc">0%</div>
+        <div class="lbl">accuracy</div>
+      </div>
+      <div class="result-card">
+        <div class="val" id="res-correct">0</div>
+        <div class="lbl">correct</div>
+      </div>
+      <div class="result-card">
+        <div class="val" id="res-wrong">0</div>
+        <div class="lbl">errors</div>
+      </div>
+      <div class="result-card">
+        <div class="val" id="res-time">0s</div>
+        <div class="lbl">time</div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;letter-spacing:0.06em;text-transform:uppercase;">wpm over time</div>
+      <div class="wpm-chart" id="wpm-chart"></div>
+    </div>
+    <button class="try-again-btn" onclick="restart()">try again</button>
+  </div>
+</div>
+
+<script>
+const PARAGRAPHS = [
+  "the quick brown fox jumps over the lazy dog near the river bank where children play every summer afternoon without a care in the world",
+  "programming is the art of telling another human what one wants the computer to do and making sure the machine follows through correctly",
+  "the universe is under no obligation to make sense to you and the stars do not align themselves for our convenience or comfort",
+  "a reader lives a thousand lives before he dies the man who never reads lives only one and misses the vastness of human experience",
+  "success is not final failure is not fatal it is the courage to continue that counts in every situation we face throughout our lives",
+  "the only way to do great work is to love what you do and keep pushing forward even when the road ahead seems impossibly long",
+  "in the middle of every difficulty lies opportunity and those who seek it with patience and persistence will eventually find their reward",
+  "technology is best when it brings people together and helps them communicate ideas that might otherwise have remained unspoken forever",
+  "the brain is wider than the sky for put them side by side the one the other will contain with ease and you beside",
+  "simplicity is the ultimate sophistication and the designer who knows how to strip away the unnecessary reveals the essence of beauty",
+  "the measure of intelligence is the ability to change and adapt when circumstances demand a different approach to familiar problems",
+  "not all those who wander are lost and sometimes the longest path leads to the most extraordinary destinations we never expected",
+  "we do not remember days we remember moments and it is those brief flashes of clarity that define the shape of our lives",
+  "the only limit to our realization of tomorrow will be our doubts of today so we must act boldly and without hesitation",
+  "every artist dips his brush in his own soul and paints his own nature into his pictures revealing something true about himself",
+  "imagination is more important than knowledge for knowledge is limited whereas imagination encircles the entire world and fuels discovery",
+  "the secret of getting ahead is getting started and the secret of getting started is breaking your complex task into manageable pieces",
+  "it always seems impossible until it is done and then looking back we wonder why we ever doubted our ability to achieve it",
+  "be yourself everyone else is already taken and the world needs the unique perspective that only you can bring to the conversation",
+  "the best time to plant a tree was twenty years ago and the second best time is right now so do not wait any longer"
+];
+
+let mode = 30;
+let timeLeft = 30;
+let totalTime = 30;
+let timer = null;
+let started = false;
+let wordIndex = 0;
+let charIndex = 0;
+let words = [];
+let wordEls = [];
+let correctChars = 0;
+let wrongChars = 0;
+let totalTyped = 0;
+let wpmHistory = [];
+let historyInterval = null;
+let lastSnapshot = 0;
+
+const display = document.getElementById('words-display');
+const input = document.getElementById('hidden-input');
+const timerBar = document.getElementById('timer-bar');
+
+function getParas() {
+  let arr = [...PARAGRAPHS].sort(() => Math.random() - 0.5);
+  return (arr[0] + ' ' + arr[1] + ' ' + arr[2]).trim().split(' ').slice(0, 120);
+}
+
+function buildDisplay() {
+  words = getParas();
+  display.innerHTML = '';
+  display.appendChild(input);
+  wordEls = [];
+  words.forEach((w, wi) => {
+    const wordEl = document.createElement('span');
+    wordEl.className = 'word';
+    w.split('').forEach((ch, ci) => {
+      const span = document.createElement('span');
+      span.className = 'char' + (wi === 0 && ci === 0 ? ' current' : '');
+      span.textContent = ch;
+      wordEl.appendChild(span);
+    });
+    wordEls.push(wordEl);
+    display.appendChild(wordEl);
+  });
+}
+
+function focusInput() { input.focus(); }
+
+function setMode(seconds, btn) {
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  mode = seconds;
+  restart();
+}
+
+function getChar(wi, ci) {
+  return wordEls[wi]?.children[ci];
+}
+
+function updateCursor(wi, ci) {
+  document.querySelectorAll('.char.current').forEach(el => el.classList.remove('current'));
+  const el = getChar(wi, ci) || (wordEls[wi] && wordEls[wi].children[wordEls[wi].children.length - 1]);
+  if (el) {
+    el.classList.add('current');
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+function calcWpm() {
+  const elapsed = (totalTime - timeLeft) || 1;
+  return Math.round((correctChars / 5) / (elapsed / 60));
+}
+
+function calcAcc() {
+  if (totalTyped === 0) return 100;
+  return Math.round((correctChars / totalTyped) * 100);
+}
+
+function updateStats() {
+  const wpm = started ? calcWpm() : 0;
+  const acc = started ? calcAcc() : 0;
+  document.getElementById('wpm-live').textContent = started ? wpm : '—';
+  document.getElementById('acc-live').textContent = started ? acc + '%' : '—';
+}
+
+function startTimer() {
+  if (timer) return;
+  timeLeft = totalTime;
+  timer = setInterval(() => {
+    timeLeft--;
+    document.getElementById('time-live').textContent = timeLeft;
+    timerBar.style.width = (timeLeft / totalTime * 100) + '%';
+    if (timeLeft <= totalTime * 0.25) timerBar.className = 'timer-bar danger';
+    else if (timeLeft <= totalTime * 0.5) timerBar.className = 'timer-bar warn';
+    updateStats();
+
+    const elapsed = totalTime - timeLeft;
+    if (elapsed > 0 && elapsed % 5 === 0) {
+      wpmHistory.push({ t: elapsed, wpm: calcWpm() });
+    }
+
+    if (timeLeft <= 0) endTest();
+  }, 1000);
+}
+
+function endTest() {
+  clearInterval(timer);
+  timer = null;
+  input.blur();
+
+  const finalWpm = calcWpm();
+  const finalAcc = calcAcc();
+
+  document.getElementById('test-view').style.display = 'none';
+  const rv = document.getElementById('results-view');
+  rv.classList.add('visible');
+  rv.style.display = 'flex';
+
+  document.getElementById('res-wpm').textContent = finalWpm;
+  document.getElementById('res-acc').textContent = finalAcc + '%';
+  document.getElementById('res-correct').textContent = correctChars;
+  document.getElementById('res-wrong').textContent = wrongChars;
+  document.getElementById('res-time').textContent = totalTime + 's';
+
+  renderChart();
+}
+
+function renderChart() {
+  const chart = document.getElementById('wpm-chart');
+  chart.innerHTML = '';
+  if (wpmHistory.length === 0) return;
+  const maxWpm = Math.max(...wpmHistory.map(p => p.wpm), 1);
+  wpmHistory.forEach(p => {
+    const wrap = document.createElement('div');
+    wrap.className = 'wpm-bar-wrap';
+    const bar = document.createElement('div');
+    bar.className = 'wpm-bar';
+    bar.style.height = Math.round((p.wpm / maxWpm) * 56) + 'px';
+    bar.title = p.wpm + ' wpm at ' + p.t + 's';
+    const lbl = document.createElement('div');
+    lbl.className = 'wpm-bar-lbl';
+    lbl.textContent = p.t + 's';
+    wrap.appendChild(bar);
+    wrap.appendChild(lbl);
+    chart.appendChild(wrap);
+  });
+}
+
+function restart() {
+  clearInterval(timer);
+  timer = null;
+  started = false;
+  wordIndex = 0;
+  charIndex = 0;
+  correctChars = 0;
+  wrongChars = 0;
+  totalTyped = 0;
+  wpmHistory = [];
+  totalTime = mode;
+  timeLeft = mode;
+  input.value = '';
+
+  document.getElementById('wpm-live').textContent = '—';
+  document.getElementById('acc-live').textContent = '—';
+  document.getElementById('time-live').textContent = mode;
+  timerBar.style.width = '100%';
+  timerBar.className = 'timer-bar';
+
+  document.getElementById('test-view').style.display = 'block';
+  const rv = document.getElementById('results-view');
+  rv.classList.remove('visible');
+  rv.style.display = 'none';
+
+  buildDisplay();
+  updateCursor(0, 0);
+  focusInput();
+}
+
+input.addEventListener('keydown', function(e) {
+  if (e.key === 'Tab' || e.key === 'Escape') {
+    e.preventDefault();
+    restart();
+    return;
+  }
+});
+
+input.addEventListener('input', function(e) {
+  if (timeLeft <= 0) return;
+
+  if (!started) {
+    started = true;
+    startTimer();
+  }
+
+  const typed = input.value;
+  const word = words[wordIndex];
+
+  if (typed.endsWith(' ')) {
+    input.value = '';
+    wordIndex++;
+    charIndex = 0;
+    if (wordIndex >= words.length) { endTest(); return; }
+    updateCursor(wordIndex, 0);
+    updateStats();
+    return;
+  }
+
+  if (e.inputType === 'deleteContentBackward') {
+    if (charIndex > 0) {
+      charIndex--;
+      const ch = getChar(wordIndex, charIndex);
+      if (ch) { ch.classList.remove('correct', 'wrong'); }
+    }
+    updateCursor(wordIndex, charIndex);
+    return;
+  }
+
+  const typedChar = typed[charIndex];
+  if (typedChar === undefined) return;
+
+  const correctChar = word[charIndex];
+  const charEl = getChar(wordIndex, charIndex);
+
+  totalTyped++;
+  if (typedChar === correctChar) {
+    correctChars++;
+    if (charEl) charEl.classList.add('correct');
+  } else {
+    wrongChars++;
+    if (charEl) charEl.classList.add('wrong');
+  }
+
+  charIndex++;
+  updateCursor(wordIndex, charIndex);
+  updateStats();
+});
+
+buildDisplay();
+focusInput();
+updateCursor(0, 0);
+</script>
+</body>
+</html>
